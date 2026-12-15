@@ -1,0 +1,59 @@
+name: Verify trusted release demo
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Trusted public GitHub HTTPS repository
+        required: true
+      commit:
+        description: Reviewed full 40-character commit SHA
+        required: true
+      project_dir:
+        description: Directory containing project.godot
+        default: "."
+        required: true
+
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch Fixture Doctor from the selected workflow commit
+        run: |
+          git init .
+          git fetch --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Prepare isolated verifier
+        run: |
+          mkdir -p artifacts
+          docker build --tag fixture-doctor-verifier -f - . <<'DOCKERFILE'
+          FROM python:3.12-bookworm
+          RUN apt-get update && apt-get install -y --no-install-recommends git git-lfs curl unzip ca-certificates libfontconfig1 libgl1 libx11-6 libxcursor1 libxi6 libxinerama1 libxrandr2 libasound2
+          RUN curl -fsSL https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip \
+              && unzip -q /tmp/godot.zip -d /tmp \
+              && install /tmp/Godot_v4.5.1-stable_linux.x86_64 /usr/local/bin/godot \
+              && rm /tmp/godot.zip /tmp/Godot_v4.5.1-stable_linux.x86_64
+          WORKDIR /build
+          COPY pyproject.toml README.md LICENSE MANIFEST.in ./
+          COPY src ./src
+          RUN python -m pip install .
+          DOCKERFILE
+      - name: Verify the exact demo commit
+        env:
+          DEMO_URL: ${{ inputs.repository }}
+          DEMO_COMMIT: ${{ inputs.commit }}
+          DEMO_PROJECT: ${{ inputs.project_dir }}
+        run: |
+          [[ "$DEMO_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            --volume "$PWD/artifacts:/reports" fixture-doctor-verifier \
+            fixture-doctor verify-clone "$DEMO_URL" --ref "$DEMO_COMMIT" \
+              --project-dir "$DEMO_PROJECT" --report /reports/clone-report.json
+      - name: Keep the clone report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clone-report
+          path: artifacts/clone-report.json

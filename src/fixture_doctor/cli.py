@@ -5,7 +5,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__
+from . import __version__, clone
 from .scan import scan
 
 
@@ -60,7 +60,10 @@ def main(argv=None):
     check.add_argument("--report", type=Path, help="Write a JSON report to a new file")
     check.add_argument("--format", choices=("text", "json", "github"), default="text",
                        help="Choose the standard output format (default: text)")
+    clone.add_command(commands)
     args = parser.parse_args(argv)
+    if args.command == "verify-clone":
+        return clone.run_cli(args)
 
     root = Path(os.path.abspath(args.project))
     result = scan(root)

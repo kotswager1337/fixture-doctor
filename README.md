@@ -1,6 +1,6 @@
 # Fixture Doctor
 
-Fixture Doctor checks whether explicit Godot 4 demo resource paths will resolve after someone copies the project to another machine. It uses Python 3.12 and the standard library at runtime. Godot is optional for running the demos and unnecessary for the checks.
+Fixture Doctor checks explicit Godot 4 resource paths for portability. It can also clone a public GitHub project and run a headless startup test against a specific commit. The Python package requires Python 3.12 or newer and uses the standard library. The static check runs without Godot.
 
 It is intended for maintainers of demos, starter projects, and reproducible bug reports. The CLI has been verified locally on Windows. The CI matrix is configured for Windows and Linux.
 
@@ -36,7 +36,7 @@ The JSON report includes schema version 1, tool version, scan status, exit code,
 
 Use `fixture-doctor check "./examples/pass" --format json` to print the same report schema to standard output. The CLI keeps the scan exit codes in JSON mode. If an optional report file cannot be written, the process exits with 2 and explains the write error on standard error. The JSON still contains the scan result.
 
-## What gets checked
+## What the static check covers
 
 | Declaration | Behavior |
 | --- | --- |
@@ -50,13 +50,57 @@ Use `fixture-doctor check "./examples/pass" --format json` to print the same rep
 
 Supply a directory containing `project.godot` through an unredirected path. The scan descends into subdirectories and lists skipped `.git` and `.godot` directories, links, reparse points, and non-regular scene or resource files. The line number is 1 for findings about an entry itself. The scanner accepts LF and CRLF, and ignores paths in comments, node properties and unrelated settings.
 
-Binary resources can be targets. Their contents, script-generated paths, UID resolution, resource imports and Godot runtime behavior are outside the scope. PASS means that the scan found no problems in the supported references. Run the game in Godot separately to verify runtime behavior.
+Binary resources can be targets. Their contents, script-generated paths, UID resolution, resource imports and Godot runtime behavior are outside the static scan's scope. A static PASS means that the scan found no problems in the supported references.
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Scan complete with no problems in scope. |
 | 1 | At least one resource portability problem. |
 | 2 | Invalid invocation, report write failure, or an incomplete scan. An incomplete scan retains findings from sources that could be checked. |
+
+## Verify a fresh GitHub clone
+
+Install Git, Git LFS with support for `git lfs ls-files --json`, and the Godot 4 **editor** on Windows or Linux. On Windows, select the accompanying `_console.exe` if your Godot binary does not expose console output.
+
+```sh
+fixture-doctor verify-clone https://github.com/OWNER/REPO.git --ref v0.1.0
+fixture-doctor verify-clone https://github.com/OWNER/REPO.git --ref main --project-dir examples/platformer --godot godot --report artifacts/clone-report.json
+```
+
+Use a branch, a tag or a full commit SHA. Use `refs/heads/NAME` or `refs/tags/NAME` to disambiguate a shared name. Omit `--ref` to verify the remote default branch. The report records the resolved commit, even when a branch or tag is supplied. The project directory defaults to the root and must stay within the clone. The optional JSON report uses schema version 1 and requires a new destination. It contains each stage's status and diagnostics, the requested ref, resolved commit, project directory, and detected Godot version when available.
+
+**Only run this command on trusted commits and dependencies.** Both import and runtime can execute project code, including editor plugins, scripts and native extensions. In CI, use an isolated runner or container without secrets or credentials. Git fetches over HTTPS without credential helpers or prompts. Submodule remotes must be reachable over HTTPS.
+
+1. Clone and check out the requested revision into a new temporary directory.
+2. Update recursive submodules at the recorded commits and download Git LFS objects for the checkout and its submodules. Verify materialized file contents against the LFS object IDs.
+3. Run the existing static resource analysis on the selected project, with file, line and reference diagnostics.
+4. Import headlessly, then start the default scene normally in a separate headless process with `--quit-after 60`. Check that Godot logs loading the configured scene, resolving its UID through Godot when needed. Inspect both output streams for engine and script errors, including errors Godot reports with exit code 0.
+5. Clean up the temporary checkout and report the outcome. Stages after a failure are marked `SKIPPED`.
+
+`--download-timeout` defaults to 300 seconds per Git stage. `--import-timeout` defaults to 180 seconds and `--startup-timeout` to 30 seconds. Godot version detection has a 10-second limit. All configurable timeouts use whole seconds.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | PASS for this commit and environment, including a short headless run of its startup scene. |
+| 1 | Project incomplete or smoke test failed. Examples include an absent referenced texture, mismatched casing, an engine error and a startup timeout. |
+| 2 | Configuration or environment error. Examples include an invalid ref or project directory, interrupted Git/submodule/LFS download, missing tools, incomplete static analysis and report write failure. |
+
+A failed dependency transfer is reported in its Git stage as ERROR (2), before resource analysis. A missing resource found after successful downloads is FAIL (1). Gameplay, other scenes, rendering with a display, exports and longer runtime behavior require separate testing.
+
+### Reproduce PASS and FAIL locally
+
+The demo creates a synthetic Git repository with two commits in a temporary directory, then uses it as a local remote. Both runs use the same verification pipeline as the public command. The first commit has an ignored texture present in the author's working tree. The second commit tracks it.
+
+```sh
+python examples/clone_demo.py missing --godot godot --report artifacts/clone-missing.json
+python examples/clone_demo.py tracked --godot godot --report artifacts/clone-tracked.json
+```
+
+The `missing` run exits 1 during resource analysis. The `tracked` run exits 0 after headless import and startup. When repeating the commands, choose fresh report filenames. To enable the real Godot integration test in the test suite, set `FIXTURE_DOCTOR_TEST_GODOT` to the Godot executable path.
+
+### Verify before release
+
+The [manual GitHub Actions workflow](.github/workflows/verify-release.yml) takes a trusted public demo repository, its reviewed full commit SHA and an optional project subdirectory. It runs the verifier in a container on an ephemeral runner without passing secrets and uploads the generated report even when verification fails.
 
 ## Check one demo on pull requests
 

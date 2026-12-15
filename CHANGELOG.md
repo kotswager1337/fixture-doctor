@@ -2,6 +2,12 @@
 
 These releases were prepared locally.
 
+## 0.6.0
+
+- Add `verify-clone` for trusted public GitHub Godot 4 demos, including exact commits, branches, tags, and project subdirectories.
+- Verify recursive submodules and Git LFS contents, reuse the static scanner, and run bounded headless import and startup checks.
+- Add a staged JSON report, a two-commit local demo, and a manual pre-release GitHub Actions workflow.
+
 ## 0.5.0
 
 - Add `check --format github` for line-level GitHub Actions annotations with workspace-relative paths.

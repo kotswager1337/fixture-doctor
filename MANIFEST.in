@@ -2,3 +2,4 @@ include CHANGELOG.md CONTRIBUTING.md
 include CODE_OF_CONDUCT.md SECURITY.md
 recursive-include docs *.md
 recursive-include examples *.godot *.tscn *.svg
+include examples/clone_demo.py
