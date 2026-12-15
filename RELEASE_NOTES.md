@@ -1,7 +1,7 @@
-# fixture-doctor v0.8.0
+# fixture-doctor v0.9.0
 
-Show only aggregate scan counts
+Group findings by diagnostic code
 
-`--summary-only` prints totals without exposing individual paths.
+`--group-by-code` adds finding counts by diagnostic code to JSON.
 
-Based on v0.7.0.
+Based on v0.8.0.

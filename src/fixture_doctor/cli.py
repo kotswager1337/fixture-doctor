@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import sys
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
@@ -61,6 +62,7 @@ def main(argv=None):
     check.add_argument("--format", choices=("text", "json", "github"), default="text",
                        help="Choose the standard output format (default: text)")
     check.add_argument("--summary-only", action="store_true", help="Print aggregate counts only")
+    check.add_argument("--group-by-code", action="store_true", help="Include finding counts by code in JSON")
     clone.add_command(commands)
     review.add_command(commands)
     args = parser.parse_args(argv)
@@ -71,6 +73,8 @@ def main(argv=None):
 
     if args.summary_only and args.format != "text":
         parser.error("--summary-only requires --format text")
+    if args.group_by_code and args.format != "json" and args.report is None:
+        parser.error("--group-by-code requires JSON output or --report")
     root = Path(os.path.abspath(args.project))
     result = scan(root)
     status = {0: "PASS", 1: "FAIL", 2: "ERROR"}[result.exit_code]
@@ -90,6 +94,8 @@ def main(argv=None):
             "scope": SCOPE,
             "findings": [asdict(item) for item in result.findings],
         }
+    if args.group_by_code:
+        report["finding_codes"] = dict(sorted(Counter(item.code for item in result.findings).items()))
     if args.format == "json":
         print(json.dumps(report, ensure_ascii=True, indent=2))
     elif args.format == "github":

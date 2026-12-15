@@ -160,3 +160,7 @@ See the [contribution guide](CONTRIBUTING.md), [bug report form](.github/ISSUE_T
 ### v0.8.0
 
 `--summary-only` prints totals without exposing individual paths.
+
+### v0.9.0
+
+`--group-by-code` adds finding counts by diagnostic code to JSON.

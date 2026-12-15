@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+`--group-by-code` adds finding counts by diagnostic code to JSON.
+
 ## 0.8.0
 
 `--summary-only` prints totals without exposing individual paths.
