@@ -1,7 +1,7 @@
-# fixture-doctor v0.10.0
+# fixture-doctor v0.11.0
 
-Make skipped references fail in strict mode
+Cap GitHub annotations without hiding the outcome
 
-`--fail-on-scope` makes otherwise passing projects with skipped references exit 1.
+`--annotations-limit N` bounds GitHub annotations and reports omissions without changing scan results.
 
-Based on v0.9.0.
+Based on v0.10.0.

@@ -36,9 +36,9 @@ def escape_annotation(value, *, property_value=False):
     return value
 
 
-def print_annotations(result, root, status, counts):
+def print_annotations(result, root, status, counts, limit=None):
     workspace = Path(os.path.abspath(os.environ.get("GITHUB_WORKSPACE") or os.getcwd()))
-    for item in result.findings:
+    for item in result.findings[:limit]:
         level = "notice" if item.severity == "scope" else "error"
         source = root / item.source
         fields = f"title={item.code}"
@@ -49,6 +49,8 @@ def print_annotations(result, root, status, counts):
         else:
             message = f"{item.source}:{item.line} {message}"
         print(f"::{level} {fields}::{escape_annotation(message)}")
+    if limit is not None and len(result.findings) > limit:
+        print(f"{len(result.findings) - limit} annotations omitted.")
     print_summary(status, counts)
 
 
@@ -64,6 +66,7 @@ def main(argv=None):
     check.add_argument("--summary-only", action="store_true", help="Print aggregate counts only")
     check.add_argument("--group-by-code", action="store_true", help="Include finding counts by code in JSON")
     check.add_argument("--fail-on-scope", action="store_true", help="Fail if references were outside static analysis scope")
+    check.add_argument("--annotations-limit", type=int, help="Limit GitHub annotations without changing the result")
     clone.add_command(commands)
     review.add_command(commands)
     args = parser.parse_args(argv)
@@ -76,6 +79,8 @@ def main(argv=None):
         parser.error("--summary-only requires --format text")
     if args.group_by_code and args.format != "json" and args.report is None:
         parser.error("--group-by-code requires JSON output or --report")
+    if args.annotations_limit is not None and (args.annotations_limit < 0 or args.format != "github"):
+        parser.error("--annotations-limit requires GitHub output and a nonnegative integer")
     root = Path(os.path.abspath(args.project))
     result = scan(root)
     exit_code = result.exit_code
@@ -103,7 +108,7 @@ def main(argv=None):
     if args.format == "json":
         print(json.dumps(report, ensure_ascii=True, indent=2))
     elif args.format == "github":
-        print_annotations(result, root, status, counts)
+        print_annotations(result, root, status, counts, args.annotations_limit)
     elif args.summary_only:
         print_summary(status, counts)
     else:

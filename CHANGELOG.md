@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+
+`--annotations-limit N` bounds GitHub annotations and reports omissions without changing scan results.
+
 ## 0.10.0
 
 `--fail-on-scope` makes otherwise passing projects with skipped references exit 1.
