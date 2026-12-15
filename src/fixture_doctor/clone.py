@@ -12,6 +12,7 @@ from dataclasses import asdict
 from pathlib import Path, PureWindowsPath
 
 from . import __version__
+from .git_tree import resolve_commit
 from .scan import ESCAPES, quoted, redirected, scan, tokens
 
 
@@ -133,7 +134,7 @@ def checkout(git, remote, ref, work, clone):
                 failure="Could not fetch the requested ref. Check the ref and download diagnostics.")
         target = "FETCH_HEAD"
     git.run(clone, "checkout", "--detach", target)
-    return decode(git.run(clone, "rev-parse", "--verify", "HEAD")).strip()
+    return resolve_commit(git.run, clone, "HEAD")
 
 
 def repositories(git, clone):

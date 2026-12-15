@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fixture-doctor"
 dynamic = ["version"]
-description = "Portability and clone verification for Godot 4 demos"
+description = "Godot 4 portability checks, clone verification and pull request review"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

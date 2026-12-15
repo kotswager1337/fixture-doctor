@@ -1,0 +1,162 @@
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from fixture_doctor.cli import main
+from fixture_doctor.review import review
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+from clone_demo import TEXTURE, git
+from review_demo import create_demo, scene
+
+
+class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.project, self.base, self.fail, self.passed = create_demo(self.root)
+
+    def commit(self):
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-m", "Update test fixture")
+        return git(self.root, "rev-parse", "HEAD")
+
+    def test_merge_and_restoration(self):
+        self.assertEqual(git(self.root, "rev-parse", self.fail + "^1"), self.base)
+        self.assertEqual(git(self.root, "diff", "--name-only", self.base, self.fail, "--",
+                             "examples/platformer/scenes/hospital.tscn"), "")
+        failed = review(self.project, self.base, self.fail)
+        self.assertEqual(failed["exit_code"], 1, failed)
+        self.assertEqual(failed["counts"], dict(new=1, existing=1, resolved=0, out_of_scope=0))
+        self.assertEqual(failed["new"][0]["reference"], "res://assets/hospital_wall.svg")
+        self.assertIn("Present in base", failed["new"][0]["comparison_hint"])
+        existing = failed["existing"][0]
+        self.assertEqual((existing["base_line"], existing["line"]), (3, 5))
+        passed = review(self.project, self.base, "main")
+        self.assertEqual((passed["exit_code"], passed["head_commit"]), (0, self.passed))
+        self.assertEqual(passed["counts"]["existing"], 1)
+
+    def test_dirty_worktree_and_index_are_ignored_and_preserved(self):
+        before = review(self.project, self.base, self.fail)
+        scene_path = self.project / "scenes/hospital.tscn"
+        scene_path.write_text(scene("res://different.svg"), encoding="utf-8")
+        git(self.root, "add", ".")
+        scene_path.write_text(scene("res://unstaged.svg"), encoding="utf-8")
+        (self.project / "untracked.tscn").write_text(scene("res://outside.svg"), encoding="utf-8")
+        index = (self.root / ".git/index").read_bytes()
+        status = git(self.root, "status", "--short")
+        self.assertEqual(review(self.project, self.base, self.fail), before)
+        self.assertEqual((self.root / ".git/index").read_bytes(), index)
+        self.assertEqual(git(self.root, "status", "--short"), status)
+
+    def test_case_only_asset_rename_and_resolved(self):
+        texture = "examples/platformer/assets/hospital_wall.svg"
+        temporary = "examples/platformer/assets/moving.svg"
+        git(self.root, "mv", texture, temporary)
+        git(self.root, "mv", temporary, texture.replace("hospital_wall", "Hospital_wall"))
+        (self.project / "assets/legacy.svg").write_text(TEXTURE, encoding="utf-8")
+        result = review(self.project, self.base, self.commit())
+        self.assertEqual([item["code"] for item in result["new"]], ["CASE_MISMATCH"])
+        self.assertEqual([item["reference"] for item in result["resolved"]], ["res://assets/legacy.svg"])
+
+    def test_duplicates_and_other_references(self):
+        path = self.project / "scenes/laboratory.tscn"
+        with path.open("a", encoding="utf-8") as file:
+            file.write('[ext_resource type="Texture2D" path="res://assets/legacy.svg" id="2_duplicate"]\n')
+        (self.project / "scenes/annex.tscn").write_text(scene("res://assets/hospital_wall.svg"), encoding="utf-8")
+        (self.project / "assets/hospital_wall.svg").unlink()
+        result = review(self.project, self.base, self.commit())
+        self.assertEqual(result["counts"]["existing"], 1)
+        self.assertEqual(result["counts"]["new"], 3)
+        new_legacy = [item for item in result["new"] if item["reference"].endswith("legacy.svg")]
+        self.assertEqual(len(new_legacy), 1)
+        linked = [item for item in result["new"] if item["source"] == "scenes/hospital.tscn"]
+        self.assertEqual(linked[0]["also_referenced_by"], ["scenes/annex.tscn"])
+
+    def test_unambiguous_rename(self):
+        git(self.root, "mv", "examples/platformer/scenes/laboratory.tscn",
+            "examples/platformer/scenes/relocated.tscn")
+        result = review(self.project, self.passed, self.commit())
+        self.assertEqual(result["exit_code"], 0, result)
+        self.assertEqual(result["renames"], {"scenes/laboratory.tscn": "scenes/relocated.tscn"})
+        existing = result["existing"][0]
+        self.assertEqual((existing["base_source"], existing["source"]),
+                         ("scenes/laboratory.tscn", "scenes/relocated.tscn"))
+
+    def test_single_edited_rename(self):
+        source = self.project / "scenes/laboratory.tscn"
+        target = self.project / "scenes/relocated.tscn"
+        source.rename(target)
+        target.write_text("; Edited during move\n" + target.read_text(encoding="utf-8"), encoding="utf-8")
+        result = review(self.project, self.passed, self.commit())
+        self.assertEqual(result["exit_code"], 0, result)
+        self.assertEqual(result["renames"], {"scenes/laboratory.tscn": "scenes/relocated.tscn"})
+
+    def test_case_colliding_git_entries_without_checkout(self):
+        path = "examples/platformer/assets/hospital_wall.svg"
+        oid = git(self.root, "rev-parse", f"HEAD:{path}")
+        git(self.root, "-c", "core.ignorecase=false", "update-index", "--add", "--cacheinfo",
+            f"100644,{oid},{path.replace('hospital_wall', 'Hospital_wall')}")
+        git(self.root, "commit", "-m", "Record two differently cased entries")
+        self.assertNotIn("Hospital_wall.svg", [entry.name for entry in (self.project / "assets").iterdir()])
+        result = review(self.project, self.passed, "HEAD")
+        self.assertEqual(result["exit_code"], 1, result)
+        self.assertEqual([item["code"] for item in result["new"]], ["CASE_CONFLICT"])
+
+    def test_ambiguous_identical_renames(self):
+        scenes = self.project / "scenes"
+        (scenes / "copy.tscn").write_bytes((scenes / "laboratory.tscn").read_bytes())
+        base = self.commit()
+        (scenes / "copy.tscn").rename(scenes / "moved-copy.tscn")
+        (scenes / "laboratory.tscn").rename(scenes / "moved-lab.tscn")
+        result = review(self.project, base, self.commit())
+        self.assertEqual(result["renames"], {})
+        self.assertEqual(result["counts"]["new"], 2)
+        self.assertEqual(result["limitations"][0]["code"], "UNCONFIRMED_RENAMES")
+
+    def test_missing_commit_keeps_available_scan(self):
+        result = review(self.project, "nonexistent-ref", self.passed)
+        self.assertEqual(result["exit_code"], 2)
+        self.assertIsNone(result["base_commit"])
+        self.assertEqual(result["head_commit"], self.passed)
+        self.assertEqual(len(result["scans"]["head"]["observed_problems"]), 1)
+        self.assertFalse(result["complete"])
+
+    def test_parse_error_and_scope_keep_partial_results(self):
+        file = self.project / "extra.tres"
+        file.write_text('[ext_resource type="Texture2D" uid="uid://notchecked" id="1_ok"]\n'
+                        '[ext_resource type="Texture2D" path=noquote id="2_bad"]\n', encoding="utf-8")
+        result = review(self.project, self.base, self.commit())
+        self.assertEqual(result["exit_code"], 2)
+        self.assertEqual(result["out_of_scope"]["head"][0]["code"], "UID_ONLY")
+        self.assertEqual(result["scans"]["head"]["errors"][0]["code"], "PARSE_ERROR")
+        self.assertEqual(result["counts"]["existing"], 1)
+
+    def test_github_output_keeps_failed_report_and_uses_merge_commits(self):
+        summary = self.root / "summary.md"
+        report = self.root / "report.json"
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}):
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                code = main(["review-pr", str(self.project), "--base", self.base, "--head", self.fail,
+                             "--format", "github", "--report", str(report)])
+        self.assertEqual(code, 1)
+        self.assertIn("::error title=MISSING_RESOURCE,file=examples/platformer/scenes/hospital.tscn,line=3::",
+                      output.getvalue())
+        published = json.loads(report.read_bytes())
+        self.assertEqual(published["exit_code"], 1)
+        self.assertEqual(published["head_commit"], self.fail)
+        self.assertIn(self.base, summary.read_text(encoding="utf-8"))
+        self.assertIn(self.fail, summary.read_text(encoding="utf-8"))
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/review-pr.yml").read_text()
+        for snippet in ("on: pull_request", "contents: read", "vars.FIXTURE_DOCTOR_COMMIT",
+                        "BASE_SHA: ${{ github.event.pull_request.base.sha }}", "MERGE_SHA: ${{ github.sha }}",
+                        "fetch-depth: 0", "if: always()", "actions/upload-artifact",
+                        '--base "$BASE_SHA" --head "$MERGE_SHA"'):
+            self.assertIn(snippet, workflow)

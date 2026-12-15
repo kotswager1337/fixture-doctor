@@ -5,8 +5,8 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, clone
-from .scan import scan
+from . import __version__, clone, review
+from .scan import SCOPE, scan
 
 
 def print_text(result, status, counts):
@@ -61,9 +61,12 @@ def main(argv=None):
     check.add_argument("--format", choices=("text", "json", "github"), default="text",
                        help="Choose the standard output format (default: text)")
     clone.add_command(commands)
+    review.add_command(commands)
     args = parser.parse_args(argv)
     if args.command == "verify-clone":
         return clone.run_cli(args)
+    if args.command == "review-pr":
+        return review.run_cli(args, escape_annotation)
 
     root = Path(os.path.abspath(args.project))
     result = scan(root)
@@ -81,13 +84,7 @@ def main(argv=None):
             "status": status,
             "exit_code": result.exit_code,
             "counts": counts,
-            "scope": {
-                "engine": "Godot 4",
-                "resource_headers": [".tscn", ".tres"],
-                "project_settings": ["application/run/main_scene", "application/config/icon", "autoload/*"],
-                "excluded_directories": [".git", ".godot"],
-                "follows_redirections": False,
-            },
+            "scope": SCOPE,
             "findings": [asdict(item) for item in result.findings],
         }
     if args.format == "json":

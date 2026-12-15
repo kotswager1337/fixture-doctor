@@ -102,7 +102,39 @@ The `missing` run exits 1 during resource analysis. The `tracked` run exits 0 af
 
 The [manual GitHub Actions workflow](.github/workflows/verify-release.yml) takes a trusted public demo repository, its reviewed full commit SHA and an optional project subdirectory. It runs the verifier in a container on an ephemeral runner without passing secrets and uploads the generated report even when verification fails.
 
-## Check one demo on pull requests
+## Review a Godot pull request
+
+```sh
+fixture-doctor review-pr . --base BASE_SHA --head HEAD_SHA
+fixture-doctor review-pr ./examples/platformer --base BASE_SHA --head HEAD_SHA --report artifacts/pr-review.json
+```
+
+Git resolves both refs to full commit IDs. Fixture Doctor reads committed paths and source blobs for the selected project, including scenes the PR did not touch. Local edits, staged files and untracked files have no effect. The review uses the same static rules as `check` and reads exact path spelling on Windows and Linux. Submodule contents, Git LFS downloads and Godot execution are outside this review. Use `verify-clone` for the separate import and startup probe on trusted commits.
+
+- **NEW** means a problem exists in the checked commit with no matching occurrence in the base.
+- **EXISTING** means both versions contain an occurrence with the same diagnostic code, source path and resource reference. Moving a diagnostic down the file preserves its match, and each occurrence is paired only once.
+- **RESOLVED** means a base occurrence has no match in the checked commit.
+
+The review uses Git rename detection within the selected project. It accepts a uniquely matched identical source and can also accept a Git-detected edited rename when one removed and one added source remain. When source moves cannot be uniquely established, the report lists the affected paths and matches the remaining findings by path.
+
+JSON schema version 1 records both commit IDs, scope, counts, all three groups, out-of-scope findings, rename mappings and limitations. Use a new report filename on each run. Exit **0** means the comparison completed with no new problems, **1** means it completed with new problems, and **2** means it was incomplete or there was a configuration or reporting error. After an incomplete scan the JSON retains available observations and comparison groups are provisional. When one commit is unavailable it retains the other commit's observations without classifying them.
+
+### Try the merge review locally
+
+```sh
+python examples/review_demo.py fail --report artifacts/pr-review-fail.json
+python examples/review_demo.py pass --report artifacts/pr-review-pass.json
+```
+
+The demo generates a temporary Git repository with a project in `examples/platformer`. The first run compares a base commit to a test merge and returns 1 (one NEW and one EXISTING). The second restores the texture and returns 0 (zero NEW and one EXISTING).
+
+### Require the review on GitHub
+
+Copy the [PR workflow](.github/workflows/review-pr.yml) to the Godot repository. In **Settings → Secrets and variables → Actions → Variables**, set `FIXTURE_DOCTOR_REPOSITORY` to the trusted tool's `OWNER/REPOSITORY` and `FIXTURE_DOCTOR_COMMIT` to a reviewed full commit SHA containing `review-pr`. Optionally set `GODOT_PROJECT_DIR` to the repository-relative Godot directory. The workflow installs Fixture Doctor from the pinned tool revision, with read-only permissions. It compares the event's base SHA to GitHub's test merge SHA and uploads the JSON report after a failed review as well as a passing one. [GitHub pull request event and merge SHA](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
+
+Run the workflow once so that GitHub knows the check name. In the target branch's ruleset or protection rule, enable **Require status checks to pass** and select **Godot resource regressions** from GitHub Actions. Require the branch to be up to date if the base can move between checks. Require maintainer review for workflow changes, for example with CODEOWNERS and required code-owner reviews. A repository that uses a merge queue needs a separate `merge_group` integration. [GitHub required status checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+## Annotate a static check on pull requests
 
 Place this workflow in `.github/workflows/check-demo.yml` in a checkout that contains Fixture Doctor and the demo. Adjust the package and demo paths to match your checkout.
 

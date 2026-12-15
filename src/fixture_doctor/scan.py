@@ -5,6 +5,13 @@ from pathlib import Path, PureWindowsPath
 
 
 EXCLUDED = {".git", ".godot"}
+SCOPE = {
+    "engine": "Godot 4",
+    "resource_headers": [".tscn", ".tres"],
+    "project_settings": ["application/run/main_scene", "application/config/icon", "autoload/*"],
+    "excluded_directories": sorted(EXCLUDED),
+    "follows_redirections": False,
+}
 RESOURCE_HEADER = re.compile(r"^\[\s*ext_resource\b")
 TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[\w/]+|[^\s]')
 SETTING = re.compile(r"^(run/main_scene|config/icon)(?![\w/])\s*=\s*(.*)$")

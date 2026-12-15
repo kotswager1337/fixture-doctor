@@ -2,6 +2,12 @@
 
 These releases were prepared locally.
 
+## 0.7.0
+
+- Add `review-pr` to compare Godot resource findings directly from committed Git trees and classify new, existing and resolved occurrences.
+- Report source renames, incomplete comparisons and affected references in unchanged scenes. Preserve `check` and `verify-clone`.
+- Add a static, read-only GitHub Actions review of the test merge using a pinned trusted Fixture Doctor revision.
+
 ## 0.6.0
 
 - Add `verify-clone` for trusted public GitHub Godot 4 demos, including exact commits, branches, tags, and project subdirectories.

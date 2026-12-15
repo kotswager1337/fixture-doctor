@@ -1,0 +1,54 @@
+name: Godot PR review
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  fixture-doctor:
+    name: Godot resource regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate trusted tool configuration
+        env:
+          TOOL_REPOSITORY: ${{ vars.FIXTURE_DOCTOR_REPOSITORY }}
+          TOOL_SHA: ${{ vars.FIXTURE_DOCTOR_COMMIT }}
+        run: |
+          if [[ ! "$TOOL_REPOSITORY" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ || ! "$TOOL_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "::error::Set FIXTURE_DOCTOR_REPOSITORY and FIXTURE_DOCTOR_COMMIT to a reviewed Fixture Doctor revision."
+            exit 2
+          fi
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.FIXTURE_DOCTOR_REPOSITORY }}
+          ref: ${{ vars.FIXTURE_DOCTOR_COMMIT }}
+          path: trusted-tool
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install trusted Fixture Doctor
+        run: python -I -m pip install --no-deps ./trusted-tool
+      - name: Retrieve the test merge commit and its history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          path: pr-data
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Review the merged project
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_SHA: ${{ github.sha }}
+          PROJECT_DIR: ${{ vars.GODOT_PROJECT_DIR || '.' }}
+        run: |
+          python -I -m fixture_doctor.cli review-pr "pr-data/$PROJECT_DIR" \
+            --base "$BASE_SHA" --head "$MERGE_SHA" --format github \
+            --report "${RUNNER_TEMP}/godot-pr-review.json"
+      - name: Keep the review report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-pr-review
+          path: ${{ runner.temp }}/godot-pr-review.json
