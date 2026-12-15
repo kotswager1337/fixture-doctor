@@ -49,7 +49,7 @@ def main(argv=None):
             "scope": {
                 "engine": "Godot 4",
                 "resource_headers": [".tscn", ".tres"],
-                "project_settings": ["application/run/main_scene", "application/config/icon"],
+                "project_settings": ["application/run/main_scene", "application/config/icon", "autoload/*"],
                 "excluded_directories": [".git", ".godot"],
                 "follows_redirections": False,
             },

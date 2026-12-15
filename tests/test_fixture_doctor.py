@@ -48,6 +48,27 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual((result.exit_code, result.files_scanned, result.references_checked), (0, 3, 5))
         self.assertEqual([item.code for item in result.findings], ["UID_ONLY"])
 
+    def test_autoload_checks_scripts_and_scenes_with_or_without_singleton_marker(self):
+        self.write("scripts/state.gd", "extends Node\n")
+        self.write("scene.tscn", "[gd_scene format=3]\n")
+        self.write("project.godot", '\n'.join([
+            "[autoload] ; registered startup resources",
+            'State="*res://scripts/state.gd"',
+            'Scene="res://scene.tscn"',
+            '; Ignored="*res://missing.gd"',
+            'Other="*res://scripts/State.gd"',
+            'Broken=res://missing.gd',
+            'Missing="res://missing.tscn"',
+            "[unrelated]",
+            'Decoy="*res://missing.gd"',
+        ]))
+        result = scan(self.root)
+        self.assertEqual((result.exit_code, result.references_checked), (2, 4))
+        self.assertEqual([(item.code, item.line) for item in result.findings],
+                         [("CASE_MISMATCH", 5), ("PARSE_ERROR", 6), ("MISSING_RESOURCE", 7)])
+        self.assertEqual(result.findings[0].reference, "*res://scripts/State.gd")
+        self.assertEqual(result.findings[0].found, "res://scripts/state.gd")
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

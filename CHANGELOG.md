@@ -2,6 +2,11 @@
 
 These releases were prepared locally.
 
+## 0.3.0
+
+- Check startup scripts and scenes declared in the `[autoload]` section, including singleton entries prefixed with `*`.
+- Report malformed autoload entries and continue checking the rest of the project.
+
 ## 0.2.0
 
 - Detect Windows-incompatible names in any `res://` path segment before directory lookup, including reserved devices, prohibited characters, and trailing dots or spaces.

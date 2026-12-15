@@ -38,6 +38,7 @@ The JSON report includes schema version 1, tool version, scan status, exit code,
 | --- | --- |
 | Single-line `[ext_resource ...]` header in a UTF-8 `.tscn` or `.tres` | Checks the quoted `path` attribute. If both `uid` and `path` are present, uses `path`. |
 | `run/main_scene` and `config/icon` in the `[application]` section of `project.godot` | Checks the quoted setting value. |
+| Quoted entries under `[autoload]` in `project.godot` | Checks script and scene file paths, with or without the leading singleton marker `*`. Findings keep the original setting value. [Godot autoload documentation](https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html) |
 | Explicit `res://` path | Inspects each directory entry for exact casing and reports ambiguous case-folded matches. The target must be a regular file. Traversal outside the project and through links or reparse points is reported. |
 | Windows drive paths, UNC paths and Unix absolute paths | Reports machine-dependent references on either operating system. |
 | Windows-incompatible path segments | Flags reserved device names, prohibited characters, and trailing dots or spaces before looking up the target. |

@@ -56,22 +56,30 @@ def quoted(token):
 
 
 def declarations(lines, settings):
-    application = False
+    section = None
     for number, line in enumerate(lines, 1):
         line = line.strip()
         if settings:
             if line.startswith("["):
-                application = tokens(line) == ["[", "application", "]"]
+                header = tokens(line)
+                section = header[1] if len(header) == 3 and header[-1] == "]" else None
                 continue
-            match = SETTING.match(line) if application else None
+            if section == "autoload":
+                parts = tokens(line)
+                if parts:
+                    valid = (len(parts) == 3 and parts[0].isidentifier() and parts[1] == "="
+                             and quoted(parts[2]) and bool(parts[2][1:-1].removeprefix("*")))
+                    yield number, parts[2][1:-1] if valid else line, valid, True
+                continue
+            match = SETTING.match(line) if section == "application" else None
             if match:
                 parts = tokens(match[2])
                 if len(parts) == 1 and quoted(parts[0]):
-                    yield number, parts[0][1:-1], True
+                    yield number, parts[0][1:-1], True, False
                 else:
-                    yield number, line, False
-            elif application and re.match(r"^(run/main_scene|config/icon)(?![\w/])", line):
-                yield number, line, False
+                    yield number, line, False, False
+            elif section == "application" and re.match(r"^(run/main_scene|config/icon)(?![\w/])", line):
+                yield number, line, False, False
             continue
 
         if not RESOURCE_HEADER.match(line):
@@ -87,9 +95,9 @@ def declarations(lines, settings):
                 break
             values[key] = value[1:-1]
         if valid and ("path" in values or values.get("uid", "").startswith("uid://")):
-            yield number, values.get("path", values.get("uid")), True
+            yield number, values.get("path", values.get("uid")), True, False
         else:
-            yield number, line, False
+            yield number, line, False, False
 
 
 def check_reference(root, raw, report):
@@ -204,13 +212,13 @@ def scan(root):
             add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
             return
         result.files_scanned += 1
-        for line, reference, valid in declarations(lines, source == project):
+        for line, reference, valid, autoload in declarations(lines, source == project):
             def report(code, hint, severity="problem", found=None):
                 add(code, source, hint, severity, line, reference, found)
 
             if not valid:
                 report("PARSE_ERROR", "Repair this resource declaration or setting.", "error")
-            elif check_reference(root, reference, report):
+            elif check_reference(root, reference.removeprefix("*") if autoload else reference, report):
                 result.references_checked += 1
 
     read(project)
