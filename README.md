@@ -1,5 +1,10 @@
 # Fixture Doctor
 
+For the local Windows starter, build the required artifacts first. Use the prebuilt test artifacts from a matching release when available. Run `START.cmd --check` to check the local setup.
+
+
+Run the tool without arguments in an interactive terminal, or use the standalone command-line option --guide.
+
 Fixture Doctor checks explicit Godot 4 resource paths for portability. It can also clone a public GitHub project and run a headless startup test against a specific commit. The Python package requires Python 3.12 or newer and uses the standard library. The static check runs without Godot.
 
 It is intended for maintainers of demos, starter projects, and reproducible bug reports. The CLI has been verified locally on Windows. The CI matrix is configured for Windows and Linux.
@@ -173,6 +178,10 @@ See the [contribution guide](CONTRIBUTING.md), [bug report form](.github/ISSUE_T
 
 `--annotations-limit N` bounds GitHub annotations and reports omissions without changing scan results.
 
-### v0.12.0
+### v0.13.0
 
 `--markdown-summary summary.md` creates a Markdown report at a new path. It can be copied to a GitHub job summary.
+
+## Windows starter
+
+Open START.cmd from this folder. See [local verification](RELEASE_NOTES.md) for what was exercised.

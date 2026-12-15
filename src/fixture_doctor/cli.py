@@ -55,7 +55,12 @@ def print_annotations(result, root, status, counts, limit=None):
 
 
 def main(argv=None):
+    arguments = (sys.argv[1:] if argv is None else argv)
+    if (not arguments and sys.stdout.isatty()) or arguments == ["--guide"]:
+        print("Quick start\n\n1. Run fixture-doctor check examples/pass.\n2. Try examples/fail to see resource diagnostics.\n3. Use fixture-doctor check examples/pass --format github for CI output.")
+        return 0
     parser = argparse.ArgumentParser(description="Check portability of a Godot 4 demo.")
+    parser.epilog = "Run --guide for a short walkthrough."
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="Scan a Godot project directory")
