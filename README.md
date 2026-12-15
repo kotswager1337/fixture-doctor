@@ -32,6 +32,8 @@ FAIL  2 files scanned, 4 references checked, 3 problems, 0 out of scope.
 
 The JSON report includes schema version 1, tool version, scan status, exit code, counts, scope, and findings. The destination must be a new file. Missing parent directories are created on request. The report deliberately shows values from source files, which may contain local usernames or paths. Review these values before sharing a report.
 
+Use `fixture-doctor check "./examples/pass" --format json` to print the same report schema to standard output. The CLI keeps the scan exit codes in JSON mode. If an optional report file cannot be written, the process exits with 2 and explains the write error on standard error. The JSON still contains the scan result.
+
 ## What gets checked
 
 | Declaration | Behavior |

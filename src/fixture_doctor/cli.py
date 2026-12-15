@@ -9,23 +9,7 @@ from . import __version__
 from .scan import scan
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description="Check portability of a Godot 4 demo.")
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    commands = parser.add_subparsers(dest="command", required=True)
-    check = commands.add_parser("check", help="Scan a Godot project directory")
-    check.add_argument("project", type=Path)
-    check.add_argument("--report", type=Path, help="Write a JSON report to a new file")
-    args = parser.parse_args(argv)
-
-    result = scan(Path(os.path.abspath(args.project)))
-    status = {0: "PASS", 1: "FAIL", 2: "ERROR"}[result.exit_code]
-    counts = {
-        "files_scanned": result.files_scanned,
-        "references_checked": result.references_checked,
-        "problems": sum(item.severity != "scope" for item in result.findings),
-        "out_of_scope": sum(item.severity == "scope" for item in result.findings),
-    }
+def print_text(result, status, counts):
     for item in result.findings:
         print(f"{item.code}  {item.source}:{item.line}")
         if item.reference:
@@ -39,7 +23,27 @@ def main(argv=None):
           f"{counts['references_checked']} references checked, "
           f"{counts['problems']} problems, {counts['out_of_scope']} out of scope.")
 
-    if args.report is not None:
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Check portability of a Godot 4 demo.")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("check", help="Scan a Godot project directory")
+    check.add_argument("project", type=Path)
+    check.add_argument("--report", type=Path, help="Write a JSON report to a new file")
+    check.add_argument("--format", choices=("text", "json"), default="text",
+                       help="Choose the standard output format (default: text)")
+    args = parser.parse_args(argv)
+
+    result = scan(Path(os.path.abspath(args.project)))
+    status = {0: "PASS", 1: "FAIL", 2: "ERROR"}[result.exit_code]
+    counts = {
+        "files_scanned": result.files_scanned,
+        "references_checked": result.references_checked,
+        "problems": sum(item.severity != "scope" for item in result.findings),
+        "out_of_scope": sum(item.severity == "scope" for item in result.findings),
+    }
+    if args.format == "json" or args.report is not None:
         report = {
             "schema_version": 1,
             "tool_version": __version__,
@@ -55,6 +59,12 @@ def main(argv=None):
             },
             "findings": [asdict(item) for item in result.findings],
         }
+    if args.format == "json":
+        print(json.dumps(report, ensure_ascii=True, indent=2))
+    else:
+        print_text(result, status, counts)
+
+    if args.report is not None:
         try:
             if os.name == "nt" and ":" in args.report.name:
                 print("REPORT_ERROR  Choose a regular file, without an alternate data stream.", file=sys.stderr)

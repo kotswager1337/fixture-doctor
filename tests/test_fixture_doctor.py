@@ -178,6 +178,21 @@ class FixtureDoctorTest(unittest.TestCase):
                           ("z-invalid.tres", 2, "READ_ERROR")])
         self.assertEqual({path: path.read_bytes() for path in self.root.iterdir()}, snapshot)
 
+    def test_json_stdout_matches_saved_report_and_keeps_scan_exit_code(self):
+        self.write("scena główna.tscn", resource("res://brakujący.png"))
+        report_path = self.base / "report.json"
+        run = self.cli("check", self.root, "--format", "json", "--report", report_path)
+        self.assertEqual(run.returncode, 1, run.stderr)
+        result = json.loads(run.stdout)
+        self.assertEqual(result, json.loads(report_path.read_text(encoding="utf-8")))
+        self.assertEqual(result["findings"][0]["source"], "scena główna.tscn")
+        self.assertEqual(result["findings"][0]["reference"], "res://brakujący.png")
+
+        rejected = self.cli("check", self.root, "--format", "json", "--report", report_path)
+        self.assertEqual(rejected.returncode, 2)
+        self.assertEqual(json.loads(rejected.stdout), result)
+        self.assertIn("REPORT_ERROR", rejected.stderr)
+
     def test_exit_codes_and_report_cannot_overwrite_source(self):
         run = self.cli("check", self.root)
         self.assertEqual(run.returncode, 0)

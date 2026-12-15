@@ -2,6 +2,11 @@
 
 These releases were prepared locally.
 
+## 0.4.0
+
+- Add `check --format json` for direct use in scripts and CI.
+- Keep report schema version 1, the default human-readable output, and established exit codes.
+
 ## 0.3.0
 
 - Check startup scripts and scenes declared in the `[autoload]` section, including singleton entries prefixed with `*`.
