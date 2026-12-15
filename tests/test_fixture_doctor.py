@@ -1,0 +1,167 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from fixture_doctor.scan import scan
+
+
+def resource(path, attributes=""):
+    return f'[ext_resource type="Texture2D" path="{path}" id="1" {attributes}]'
+
+
+class FixtureDoctorTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name).resolve()
+        self.root = self.base / "Zażółć demo"
+        self.write("project.godot", "config_version=5\n")
+
+    def write(self, name, content):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
+        return path
+
+    def cli(self, *args):
+        return subprocess.run(
+            [sys.executable, "-X", "utf8", "-m", "fixture_doctor.cli", *map(str, args)],
+            capture_output=True, encoding="utf-8", check=False,
+        )
+
+    def test_multiple_resources_uid_and_path_and_project_settings(self):
+        self.write("assets/player.png", b"\x00\xff")
+        self.write("data.tres", resource("res://assets/player.png"))
+        self.write("scene.tscn", "\n".join([
+            resource("res://assets/player.png", 'uid="uid://fake"'),
+            resource("res://data.tres"),
+            '[ext_resource type="PackedScene" uid="uid://only" id="3"]',
+        ]))
+        self.write("project.godot", '[application]\nrun/main_scene="res://scene.tscn"\n'
+                  'config/icon="res://assets/player.png"\n')
+        result = scan(self.root)
+        self.assertEqual((result.exit_code, result.files_scanned, result.references_checked), (0, 3, 5))
+        self.assertEqual([item.code for item in result.findings], ["UID_ONLY"])
+
+    def test_missing_and_capitalization_in_file_and_folder(self):
+        self.write("assets/player.png", b"")
+        self.write("level.tscn", "\n".join(map(resource, [
+            "res://assets/Player.png", "res://Assets/player.png", "res://assets/missing.png",
+        ])))
+        result = scan(self.root)
+        self.assertEqual(result.exit_code, 1)
+        self.assertEqual([item.code for item in result.findings],
+                         ["CASE_MISMATCH", "CASE_MISMATCH", "MISSING_RESOURCE"])
+        self.assertEqual([item.found for item in result.findings[:2]], ["res://assets/player.png"] * 2)
+
+    def test_case_collision_where_filesystem_permits_it(self):
+        self.write("assets/player.png", b"")
+        self.write("assets/PLAYER.png", b"")
+        if len(list((self.root / "assets").iterdir())) < 2:
+            self.skipTest("Test directory is case-insensitive")
+        self.write("level.tscn", resource("res://assets/player.png"))
+        item, = scan(self.root).findings
+        self.assertEqual(item.code, "CASE_CONFLICT")
+        self.assertIsNone(item.found)
+        self.assertIn("assets/PLAYER.png", item.hint)
+        self.assertIn("assets/player.png", item.hint)
+
+    def test_absolute_paths_are_platform_independent(self):
+        paths = [r"C:\\Users\\DemoAuthor\\icon.png", r"\\\\demo-host\\share\\icon.png",
+                 "/home/demo-author/icon.png", "//demo-host/share/icon.png"]
+        self.write("scene.tscn", "\n".join(map(resource, paths)))
+        result = scan(self.root)
+        self.assertEqual([item.code for item in result.findings], ["MACHINE_PATH"] * len(paths))
+        self.assertEqual([item.reference for item in result.findings], paths)
+
+    def test_crlf_unicode_spaces_comments_and_quoted_decoys(self):
+        self.write("żółte tło/obraz ; #.png", b"")
+        self.write("scena główna.tscn", "\r\n".join([
+            '  ; [ext_resource path="res://missing.png"]',
+            'text = "[ext_resource path=\\"res://missing.png\\"]"',
+            '[ext_resource type="path=res://decoy.png" id="1" '
+            'path="res://żółte tło/obraz ; #.png"] ; path="res://missing.png"',
+        ]))
+        self.write("project.godot", "\r\n".join([
+            "[application] ; app settings", 'run/main_scene="res://scena główna.tscn" ; a comment',
+            '; config/icon="res://missing.png"', "[other]", 'config/icon="res://missing.png"',
+        ]))
+        result = scan(self.root)
+        self.assertEqual((result.exit_code, result.references_checked), (0, 2))
+        self.assertEqual(result.findings, [])
+
+    def test_escape_directory_target_and_excluded_metadata(self):
+        self.write(".godot/ignored.tscn", resource("res://missing.png"))
+        self.write(".git/ignored.tres", resource("res://missing.png"))
+        self.write("assets/player.png", b"")
+        self.write("scene.tscn", "\n".join(map(resource, [
+            "res://assets/../../outside.png", "res://assets", "res://assets/./player.png",
+        ])))
+        result = scan(self.root)
+        self.assertEqual(result.files_scanned, 2)
+        self.assertEqual([item.code for item in result.findings],
+                         ["SKIPPED_DIRECTORY", "SKIPPED_DIRECTORY", "OUTSIDE_PROJECT", "NOT_FILE"])
+
+    def test_links_or_windows_junctions_are_never_followed(self):
+        outside = self.base / "outside"
+        outside.mkdir()
+        (outside / "ignored.tscn").write_text(resource("res://missing.png"), encoding="utf-8")
+        link = self.root / "linked"
+        try:
+            link.symlink_to(outside, target_is_directory=True)
+        except OSError:
+            if os.name != "nt":
+                raise
+            subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", str(link), str(outside)],
+                           capture_output=True, check=True)
+        self.write("scene.tscn", resource("res://linked/ignored.tscn"))
+        result = scan(self.root)
+        self.assertEqual(result.files_scanned, 2)
+        self.assertEqual([item.code for item in result.findings],
+                         ["SKIPPED_REDIRECTION", "REDIRECTED_RESOURCE"])
+
+    def test_errors_keep_available_findings_and_order_and_preserve_sources(self):
+        missing = resource("res://missing.png")
+        self.write("z-invalid.tres", b"; a comment\r\n\xff")
+        self.write("a-scene.tscn", '[ext_resource path="unterminated]\r\n' + missing)
+        self.write("b-scene.tscn", missing)
+        snapshot = {path: path.read_bytes() for path in self.root.iterdir()}
+        report_path = self.base / "artifacts" / "report.json"
+        run = self.cli("check", self.root, "--report", report_path)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn("ERROR", run.stdout)
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(report["schema_version"], 1)
+        self.assertEqual(report["exit_code"], 2)
+        self.assertEqual(report["scope"]["engine"], "Godot 4")
+        self.assertEqual(report["counts"], dict(files_scanned=3, references_checked=2,
+                                               problems=4, out_of_scope=0))
+        self.assertEqual([(item["source"], item["line"], item["code"]) for item in report["findings"]],
+                         [("a-scene.tscn", 1, "PARSE_ERROR"),
+                          ("a-scene.tscn", 2, "MISSING_RESOURCE"),
+                          ("b-scene.tscn", 1, "MISSING_RESOURCE"),
+                          ("z-invalid.tres", 2, "READ_ERROR")])
+        self.assertEqual({path: path.read_bytes() for path in self.root.iterdir()}, snapshot)
+
+    def test_exit_codes_and_report_cannot_overwrite_source(self):
+        run = self.cli("check", self.root)
+        self.assertEqual(run.returncode, 0)
+        self.assertIn("No supported resource references were found.", run.stdout)
+        scene = self.write("scene.tscn", resource("res://missing.png"))
+        before = scene.read_bytes()
+        self.assertEqual(self.cli("check", self.root).returncode, 1)
+        rejected = self.cli("check", self.root, "--report", scene)
+        self.assertEqual(rejected.returncode, 2)
+        self.assertIn("REPORT_ERROR", rejected.stderr)
+        self.assertEqual(scene.read_bytes(), before)
+        self.assertEqual(self.cli("check", self.base).returncode, 2)
+        self.assertEqual(self.cli().returncode, 2)
+        self.assertIn("0.1.0", self.cli("--version").stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

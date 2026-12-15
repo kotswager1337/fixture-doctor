@@ -1,0 +1,235 @@
+import re
+import stat
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+EXCLUDED = {".git", ".godot"}
+RESOURCE_HEADER = re.compile(r"^\[\s*ext_resource\b")
+TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[\w/]+|[^\s]')
+SETTING = re.compile(r"^(run/main_scene|config/icon)(?![\w/])\s*=\s*(.*)$")
+ESCAPES = {"\\": "\\", '"': '"', "n": "\n", "r": "\r", "t": "\t"}
+MACHINE_PATH = re.compile(r"^(?:[a-zA-Z]:|[/\\])")
+
+
+@dataclass(frozen=True)
+class Finding:
+    code: str
+    source: str
+    line: int
+    reference: str
+    hint: str
+    severity: str
+    found: str | None = None
+
+
+@dataclass
+class Scan:
+    files_scanned: int = 0
+    references_checked: int = 0
+    findings: list[Finding] = field(default_factory=list)
+
+    @property
+    def exit_code(self):
+        return max(({"scope": 0, "problem": 1, "error": 2}[item.severity]
+                    for item in self.findings), default=0)
+
+
+def redirected(info):
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
+def tokens(line):
+    result = []
+    for token in TOKEN.findall(line):
+        if token in {";", "#"}:
+            break
+        result.append(token)
+    return result
+
+
+def quoted(token):
+    return len(token) >= 2 and token.startswith('"') and token.endswith('"')
+
+
+def declarations(lines, settings):
+    application = False
+    for number, line in enumerate(lines, 1):
+        line = line.strip()
+        if settings:
+            if line.startswith("["):
+                application = tokens(line) == ["[", "application", "]"]
+                continue
+            match = SETTING.match(line) if application else None
+            if match:
+                parts = tokens(match[2])
+                if len(parts) == 1 and quoted(parts[0]):
+                    yield number, parts[0][1:-1], True
+                else:
+                    yield number, line, False
+            elif application and re.match(r"^(run/main_scene|config/icon)(?![\w/])", line):
+                yield number, line, False
+            continue
+
+        if not RESOURCE_HEADER.match(line):
+            continue
+        parts = tokens(line)
+        attributes = parts[2:-1]
+        values = {}
+        valid = parts[-1:] == ["]"] and len(attributes) % 3 == 0
+        for index in range(0, len(attributes) - 2, 3):
+            key, equals, value = attributes[index:index + 3]
+            if not key.isidentifier() or key in values or equals != "=" or not quoted(value):
+                valid = False
+                break
+            values[key] = value[1:-1]
+        if valid and ("path" in values or values.get("uid", "").startswith("uid://")):
+            yield number, values.get("path", values.get("uid")), True
+        else:
+            yield number, line, False
+
+
+def check_reference(root, raw, report):
+    path = re.sub(r"\\(.)", lambda match: ESCAPES.get(match[1], match[0]), raw)
+    if path.startswith("uid://"):
+        report("UID_ONLY", "Supply a res:// file path to check this resource.", "scope")
+        return False
+    if MACHINE_PATH.match(path):
+        report("MACHINE_PATH", "Use a project-relative res:// path.")
+        return True
+    if not path.startswith("res://"):
+        report("UNSUPPORTED_PATH", "Only res:// file paths are checked.", "scope")
+        return False
+
+    segments = path[6:].split("/")
+    depth = 0
+    for segment in segments:
+        if segment == "..":
+            depth -= 1
+            if depth < 0:
+                report("OUTSIDE_PROJECT", "Keep the resource inside the project directory.")
+                return True
+        elif segment and segment != ".":
+            depth += 1
+
+    current = root
+    case_mismatch = False
+    try:
+        for segment in segments:
+            if not current.is_dir():
+                report("NOT_FILE", "A path component does not lead to a file.")
+                return True
+            if segment == ".":
+                continue
+            if segment == "..":
+                current = current.parent
+                continue
+            if not segment or any(char in segment for char in '\\:\x00'):
+                report("INVALID_PATH", "Use nonempty path segments and forward slashes.")
+                return True
+            matches = sorted(entry for entry in current.iterdir()
+                             if entry.name.casefold() == segment.casefold())
+            if len(matches) > 1:
+                names = ", ".join(entry.relative_to(root).as_posix() for entry in matches)
+                report("CASE_CONFLICT", f"Several entries match this segment: {names}.")
+                return True
+            if not matches:
+                report("MISSING_RESOURCE", f"No directory entry matches {segment!r}.")
+                return True
+            current = matches[0]
+            info = current.lstat()
+            if redirected(info):
+                report("REDIRECTED_RESOURCE", "Point to a regular file without using a link or reparse point.")
+                return True
+            if current.name.casefold() in EXCLUDED and stat.S_ISDIR(info.st_mode):
+                report("EXCLUDED_RESOURCE", "Move the resource outside the excluded directory.", "scope")
+                return False
+            case_mismatch |= current.name != segment
+
+        if not stat.S_ISREG(current.lstat().st_mode):
+            report("NOT_FILE", "Point to a regular file.")
+        elif case_mismatch:
+            found = "res://" + current.relative_to(root).as_posix()
+            report("CASE_MISMATCH", "Match the capitalization of each directory and file.", found=found)
+    except OSError as error:
+        report("READ_ERROR", error.strerror or "The resource path could not be inspected.", "error")
+    return True
+
+
+def scan(root):
+    result = Scan()
+
+    def add(code, location, hint, severity="problem", line=1, reference="", found=None):
+        source = location.relative_to(root).as_posix()
+        result.findings.append(Finding(code, source, line, reference, hint, severity, found))
+
+    project = root / "project.godot"
+    try:
+        if redirected(root.lstat()) or not root.is_dir():
+            raise ValueError("Choose a project directory without a link or reparse point.")
+        if any(redirected(parent.lstat()) for parent in root.parents):
+            raise ValueError("Choose a path whose parent directories are not redirected.")
+        project_info = project.lstat()
+        if not stat.S_ISREG(project_info.st_mode) or redirected(project_info):
+            raise ValueError("project.godot must be a regular file.")
+        if not any(entry.name == project.name for entry in root.iterdir()):
+            raise ValueError("Use the exact filename project.godot.")
+    except (OSError, ValueError) as error:
+        hint = str(error) if isinstance(error, ValueError) else "Choose a directory with a readable project.godot file."
+        add("INVALID_PROJECT", project, hint, "error")
+        return result
+
+    def read(source):
+        try:
+            contents = source.read_bytes()
+        except OSError as error:
+            add("READ_ERROR", source, error.strerror or "The source could not be read.", "error")
+            return
+        try:
+            lines = re.split(r"\r\n|\r|\n", contents.decode("utf-8-sig"))
+        except UnicodeDecodeError as error:
+            before_error = contents[:error.start]
+            line = len(re.findall(rb"\r\n|\r|\n", before_error)) + 1
+            add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
+            return
+        result.files_scanned += 1
+        for line, reference, valid in declarations(lines, source == project):
+            def report(code, hint, severity="problem", found=None):
+                add(code, source, hint, severity, line, reference, found)
+
+            if not valid:
+                report("PARSE_ERROR", "Repair this resource declaration or setting.", "error")
+            elif check_reference(root, reference, report):
+                result.references_checked += 1
+
+    read(project)
+    directories = [root]
+    while directories:
+        directory = directories.pop()
+        try:
+            entries = list(directory.iterdir())
+        except OSError as error:
+            add("READ_ERROR", directory, error.strerror or "The directory could not be listed.", "error")
+            continue
+        for entry in entries:
+            try:
+                info = entry.lstat()
+            except OSError as error:
+                add("READ_ERROR", entry, error.strerror or "The entry could not be inspected.", "error")
+                continue
+            if redirected(info):
+                add("SKIPPED_REDIRECTION", entry, "Skipped a link or reparse point.", "scope")
+            elif stat.S_ISDIR(info.st_mode):
+                if entry.name.casefold() in EXCLUDED:
+                    add("SKIPPED_DIRECTORY", entry, "Skipped a project metadata directory.", "scope")
+                else:
+                    directories.append(entry)
+            elif entry.suffix.lower() in {".tscn", ".tres"}:
+                if stat.S_ISREG(info.st_mode):
+                    read(entry)
+                else:
+                    add("SKIPPED_SPECIAL_FILE", entry, "Skipped a non-regular file.", "scope")
+    result.findings.sort(key=lambda item: (item.source, item.line, item.code))
+    return result

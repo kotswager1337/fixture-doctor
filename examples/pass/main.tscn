@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/player.svg" id="1_player"]
+
+[node name="Demo" type="Node2D"]
+
+[node name="Player" type="Sprite2D" parent="."]
+position = Vector2(96, 96)
+texture = ExtResource("1_player")

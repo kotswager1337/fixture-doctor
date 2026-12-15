@@ -1,0 +1,6 @@
+config_version=5
+
+[application]
+config/name="Fixture Doctor Fail"
+run/main_scene="res://main.tscn"
+config/icon="C:/Users/DemoAuthor/Desktop/icon.png"

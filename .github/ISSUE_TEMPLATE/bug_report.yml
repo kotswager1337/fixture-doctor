@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a scanner or CLI bug using a synthetic example
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Fixture Doctor, Python and OS versions
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps and minimal project
+      description: Include the command and use fictional paths for machine-dependent references.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected result, actual result and exit code
+    validations:
+      required: true

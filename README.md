@@ -1,0 +1,74 @@
+# Fixture Doctor
+
+Fixture Doctor checks whether explicit Godot 4 demo resource paths will resolve after someone copies the project to another machine. It uses Python 3.12 and the standard library at runtime. Godot is optional for running the demos and unnecessary for the checks.
+
+## Quick start
+
+Run these commands from the Fixture Doctor repository root in an environment with Python 3.12.
+
+```sh
+python -m pip install .
+fixture-doctor --help
+fixture-doctor --version
+fixture-doctor check "./examples/pass"
+fixture-doctor check "./examples/fail" --report "./artifacts/fixture-report.json"
+```
+
+The first demo exits with 0. The second exits with 1 and prints the following findings.
+
+```text
+CASE_MISMATCH  main.tscn:3
+  Reference: res://assets/Player.svg
+  Found:     res://assets/player.svg
+  Hint:      Match the capitalization of each directory and file.
+MISSING_RESOURCE  main.tscn:4
+  Reference: res://assets/background.svg
+  Hint:      No directory entry matches 'background.svg'.
+MACHINE_PATH  project.godot:6
+  Reference: <local-path>
+  Hint:      Use a project-relative res:// path.
+FAIL  2 files scanned, 4 references checked, 3 problems, 0 out of scope.
+```
+
+The JSON report includes schema version 1, tool version, scan status, exit code, counts, scope, and findings. The destination must be a new file. Missing parent directories are created on request. The report deliberately shows values from source files, which may contain local usernames or paths. Review these values before sharing a report.
+
+## What gets checked
+
+| Declaration | Behavior |
+| --- | --- |
+| Single-line `[ext_resource ...]` header in a UTF-8 `.tscn` or `.tres` | Checks the quoted `path` attribute. If both `uid` and `path` are present, uses `path`. |
+| `run/main_scene` and `config/icon` in the `[application]` section of `project.godot` | Checks the quoted setting value. |
+| Explicit `res://` path | Inspects each directory entry for exact casing and reports ambiguous case-folded matches. The target must be a regular file. Traversal outside the project and through links or reparse points is reported. |
+| Windows drive paths, UNC paths and Unix absolute paths | Reports machine-dependent references on either operating system. |
+| `uid://` without a file path and other path formats | Lists the reference as outside the scan scope. |
+
+Supply a directory containing `project.godot` through an unredirected path. The scan descends into subdirectories and lists skipped `.git` and `.godot` directories, links, reparse points, and non-regular scene or resource files. The line number is 1 for findings about an entry itself. The scanner accepts LF and CRLF, and ignores paths in comments, node properties and unrelated settings.
+
+Binary resources can be targets. Their contents, script-generated paths, UID resolution, resource imports and Godot runtime behavior are outside the scope. PASS means that the scan found no problems in the supported references. Run the game in Godot separately to verify runtime behavior.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Scan complete with no problems in scope. |
+| 1 | At least one resource portability problem. |
+| 2 | Invalid invocation, report write failure, or an incomplete scan. An incomplete scan retains findings from sources that could be checked. |
+
+## Check one demo on pull requests
+
+Place this workflow in `.github/workflows/check-demo.yml` in a checkout that contains Fixture Doctor and the demo. Adjust the package and demo paths to match your checkout.
+
+```yaml
+name: Demo portability
+on: pull_request
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install .
+      - run: fixture-doctor check "./examples/pass"
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to run the test suite. Before publishing, complete the copyright notice in [LICENSE](LICENSE) with the actual rights holder and year.

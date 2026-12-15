@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fixture-doctor"
+dynamic = ["version"]
+description = "Static portability checks for Godot 4 demos"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.scripts]
+fixture-doctor = "fixture_doctor.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "fixture_doctor.__version__"}
