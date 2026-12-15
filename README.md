@@ -40,6 +40,7 @@ The JSON report includes schema version 1, tool version, scan status, exit code,
 | `run/main_scene` and `config/icon` in the `[application]` section of `project.godot` | Checks the quoted setting value. |
 | Explicit `res://` path | Inspects each directory entry for exact casing and reports ambiguous case-folded matches. The target must be a regular file. Traversal outside the project and through links or reparse points is reported. |
 | Windows drive paths, UNC paths and Unix absolute paths | Reports machine-dependent references on either operating system. |
+| Windows-incompatible path segments | Flags reserved device names, prohibited characters, and trailing dots or spaces before looking up the target. |
 | `uid://` without a file path and other path formats | Lists the reference as outside the scan scope. |
 
 Supply a directory containing `project.godot` through an unredirected path. The scan descends into subdirectories and lists skipped `.git` and `.godot` directories, links, reparse points, and non-regular scene or resource files. The line number is 1 for findings about an entry itself. The scanner accepts LF and CRLF, and ignores paths in comments, node properties and unrelated settings.

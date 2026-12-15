@@ -1,7 +1,7 @@
 import re
 import stat
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 
 EXCLUDED = {".git", ".godot"}
@@ -10,6 +10,7 @@ TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[\w/]+|[^\s]')
 SETTING = re.compile(r"^(run/main_scene|config/icon)(?![\w/])\s*=\s*(.*)$")
 ESCAPES = {"\\": "\\", '"': '"', "n": "\n", "r": "\r", "t": "\t"}
 MACHINE_PATH = re.compile(r"^(?:[a-zA-Z]:|[/\\])")
+WINDOWS_FORBIDDEN = re.compile(r'[<>:"\\|?*\x00-\x1f]')
 
 
 @dataclass(frozen=True)
@@ -114,6 +115,17 @@ def check_reference(root, raw, report):
         elif segment and segment != ".":
             depth += 1
 
+    for segment in segments:
+        if segment in {".", ".."}:
+            continue
+        if not segment:
+            report("INVALID_PATH", "Use nonempty path segments and forward slashes.")
+            return True
+        if (segment.endswith((" ", ".")) or WINDOWS_FORBIDDEN.search(segment)
+                or PureWindowsPath(segment).is_reserved()):
+            report("INVALID_PATH", f"Rename {segment!r} to a filename supported on Windows.")
+            return True
+
     current = root
     case_mismatch = False
     try:
@@ -126,9 +138,6 @@ def check_reference(root, raw, report):
             if segment == "..":
                 current = current.parent
                 continue
-            if not segment or any(char in segment for char in '\\:\x00'):
-                report("INVALID_PATH", "Use nonempty path segments and forward slashes.")
-                return True
             matches = sorted(entry for entry in current.iterdir()
                              if entry.name.casefold() == segment.casefold())
             if len(matches) > 1:

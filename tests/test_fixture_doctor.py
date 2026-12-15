@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from fixture_doctor import __version__
 from fixture_doctor.scan import scan
 
 
@@ -57,6 +58,15 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual([item.code for item in result.findings],
                          ["CASE_MISMATCH", "CASE_MISMATCH", "MISSING_RESOURCE"])
         self.assertEqual([item.found for item in result.findings[:2]], ["res://assets/player.png"] * 2)
+
+    def test_windows_incompatible_segments_are_rejected_before_path_lookup(self):
+        examples = ["missing/CON.txt", "aux/data.png", "assets/file?.png",
+                    "assets/trailing.", "assets/trailing ", "assets//image.png",
+                    r"assets/name\t.png", "assets/LPT¹.png"]
+        self.write("scene.tscn", "\n".join(resource("res://" + name) for name in examples))
+        result = scan(self.root)
+        self.assertEqual(result.exit_code, 1)
+        self.assertEqual([item.code for item in result.findings], ["INVALID_PATH"] * len(examples))
 
     def test_case_collision_where_filesystem_permits_it(self):
         self.write("assets/player.png", b"")
@@ -160,7 +170,7 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(scene.read_bytes(), before)
         self.assertEqual(self.cli("check", self.base).returncode, 2)
         self.assertEqual(self.cli().returncode, 2)
-        self.assertIn("0.1.0", self.cli("--version").stdout)
+        self.assertIn(__version__, self.cli("--version").stdout)
 
 
 if __name__ == "__main__":

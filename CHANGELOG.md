@@ -1,5 +1,11 @@
 # Changelog
 
+These releases were prepared locally.
+
+## 0.2.0
+
+- Detect Windows-incompatible names in any `res://` path segment before directory lookup, including reserved devices, prohibited characters, and trailing dots or spaces.
+
 ## 0.1.0
 
 - Added static checks for Godot 4 external resources, the startup scene and the project icon.
