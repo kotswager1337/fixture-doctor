@@ -63,6 +63,7 @@ def main(argv=None):
                        help="Choose the standard output format (default: text)")
     check.add_argument("--summary-only", action="store_true", help="Print aggregate counts only")
     check.add_argument("--group-by-code", action="store_true", help="Include finding counts by code in JSON")
+    check.add_argument("--fail-on-scope", action="store_true", help="Fail if references were outside static analysis scope")
     clone.add_command(commands)
     review.add_command(commands)
     args = parser.parse_args(argv)
@@ -77,7 +78,10 @@ def main(argv=None):
         parser.error("--group-by-code requires JSON output or --report")
     root = Path(os.path.abspath(args.project))
     result = scan(root)
-    status = {0: "PASS", 1: "FAIL", 2: "ERROR"}[result.exit_code]
+    exit_code = result.exit_code
+    if args.fail_on_scope and exit_code == 0 and any(item.severity == "scope" for item in result.findings):
+        exit_code = 1
+    status = {0: "PASS", 1: "FAIL", 2: "ERROR"}[exit_code]
     counts = {
         "files_scanned": result.files_scanned,
         "references_checked": result.references_checked,
@@ -89,7 +93,7 @@ def main(argv=None):
             "schema_version": 1,
             "tool_version": __version__,
             "status": status,
-            "exit_code": result.exit_code,
+            "exit_code": exit_code,
             "counts": counts,
             "scope": SCOPE,
             "findings": [asdict(item) for item in result.findings],
@@ -122,7 +126,7 @@ def main(argv=None):
             print(f"REPORT_ERROR  {error.strerror or 'Could not write the report.'}", file=sys.stderr)
             return 2
 
-    return result.exit_code
+    return exit_code
 
 
 if __name__ == "__main__":

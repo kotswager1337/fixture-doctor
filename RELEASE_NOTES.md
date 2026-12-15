@@ -1,7 +1,7 @@
-# fixture-doctor v0.9.0
+# fixture-doctor v0.10.0
 
-Group findings by diagnostic code
+Make skipped references fail in strict mode
 
-`--group-by-code` adds finding counts by diagnostic code to JSON.
+`--fail-on-scope` makes otherwise passing projects with skipped references exit 1.
 
-Based on v0.8.0.
+Based on v0.9.0.

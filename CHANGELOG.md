@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+`--fail-on-scope` makes otherwise passing projects with skipped references exit 1.
+
 ## 0.9.0
 
 `--group-by-code` adds finding counts by diagnostic code to JSON.

@@ -164,3 +164,7 @@ See the [contribution guide](CONTRIBUTING.md), [bug report form](.github/ISSUE_T
 ### v0.9.0
 
 `--group-by-code` adds finding counts by diagnostic code to JSON.
+
+### v0.10.0
+
+`--fail-on-scope` makes otherwise passing projects with skipped references exit 1.
