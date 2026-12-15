@@ -67,6 +67,7 @@ def main(argv=None):
     check.add_argument("--group-by-code", action="store_true", help="Include finding counts by code in JSON")
     check.add_argument("--fail-on-scope", action="store_true", help="Fail if references were outside static analysis scope")
     check.add_argument("--annotations-limit", type=int, help="Limit GitHub annotations without changing the result")
+    check.add_argument("--markdown-summary", type=Path, help="Create a new Markdown summary file")
     clone.add_command(commands)
     review.add_command(commands)
     args = parser.parse_args(argv)
@@ -129,6 +130,18 @@ def main(argv=None):
             return 2
         except OSError as error:
             print(f"REPORT_ERROR  {error.strerror or 'Could not write the report.'}", file=sys.stderr)
+            return 2
+
+    if args.markdown_summary is not None:
+        try:
+            if os.name == "nt" and ":" in args.markdown_summary.name:
+                raise OSError("Choose a regular file, without an alternate data stream.")
+            with args.markdown_summary.open("x", encoding="utf-8") as stream:
+                stream.write(f"# Fixture Doctor summary\n\n**{status}**\n\n")
+                for name, count in counts.items():
+                    stream.write(f"- {name.replace('_', ' ')}: {count}\n")
+        except OSError as error:
+            print(f"SUMMARY_ERROR  {error.strerror or 'Choose a new writable summary path.'}", file=sys.stderr)
             return 2
 
     return exit_code

@@ -1,7 +1,7 @@
-# fixture-doctor v0.11.0
+# fixture-doctor v0.12.0
 
-Cap GitHub annotations without hiding the outcome
+Generate a Markdown scan summary
 
-`--annotations-limit N` bounds GitHub annotations and reports omissions without changing scan results.
+`--markdown-summary summary.md` creates a Markdown report at a new path. It can be copied to a GitHub job summary.
 
-Based on v0.10.0.
+Based on v0.11.0.

@@ -172,3 +172,7 @@ See the [contribution guide](CONTRIBUTING.md), [bug report form](.github/ISSUE_T
 ### v0.11.0
 
 `--annotations-limit N` bounds GitHub annotations and reports omissions without changing scan results.
+
+### v0.12.0
+
+`--markdown-summary summary.md` creates a Markdown report at a new path. It can be copied to a GitHub job summary.
