@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+`--summary-only` prints totals without exposing individual paths.
+
 These releases were prepared locally.
 
 ## 0.7.0

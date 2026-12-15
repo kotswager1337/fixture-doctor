@@ -60,6 +60,7 @@ def main(argv=None):
     check.add_argument("--report", type=Path, help="Write a JSON report to a new file")
     check.add_argument("--format", choices=("text", "json", "github"), default="text",
                        help="Choose the standard output format (default: text)")
+    check.add_argument("--summary-only", action="store_true", help="Print aggregate counts only")
     clone.add_command(commands)
     review.add_command(commands)
     args = parser.parse_args(argv)
@@ -68,6 +69,8 @@ def main(argv=None):
     if args.command == "review-pr":
         return review.run_cli(args, escape_annotation)
 
+    if args.summary_only and args.format != "text":
+        parser.error("--summary-only requires --format text")
     root = Path(os.path.abspath(args.project))
     result = scan(root)
     status = {0: "PASS", 1: "FAIL", 2: "ERROR"}[result.exit_code]
@@ -91,6 +94,8 @@ def main(argv=None):
         print(json.dumps(report, ensure_ascii=True, indent=2))
     elif args.format == "github":
         print_annotations(result, root, status, counts)
+    elif args.summary_only:
+        print_summary(status, counts)
     else:
         print_text(result, status, counts)
 

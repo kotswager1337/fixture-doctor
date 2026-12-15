@@ -156,3 +156,7 @@ jobs:
 The `github` format uses paths relative to `GITHUB_WORKSPACE`, or the working directory when run locally. Findings outside that directory still appear in the job log without an inline file location. Portability and scan problems are errors, and skipped items are notices. Exit codes stay the same. Annotations contain diagnostic hints, which may include filenames. [GitHub workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands)
 
 See the [contribution guide](CONTRIBUTING.md), [bug report form](.github/ISSUE_TEMPLATE/bug_report.yml), [security policy](SECURITY.md), [change history](CHANGELOG.md), and [license](LICENSE). See the [release notes and publication guide](docs/RELEASING.md) for the local release history.
+
+### v0.8.0
+
+`--summary-only` prints totals without exposing individual paths.
