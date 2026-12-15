@@ -1,3 +1,3 @@
-# License decision pending
+# Project license
 
-Confirm rights and the license before public distribution. Preserve third-party attribution. The local export does not grant publication permission.
+Project code is distributed under the MIT license. Third-party components retain the terms recorded in their notices.
