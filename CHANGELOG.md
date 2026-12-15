@@ -2,6 +2,12 @@
 
 These releases were prepared locally.
 
+## 0.5.0
+
+- Add `check --format github` for line-level GitHub Actions annotations with workspace-relative paths.
+- Keep scan exit codes in annotation mode and allow a JSON file report alongside annotations.
+- Prepare contributor and security policies, GitHub templates, release material, and CI packaging checks.
+
 ## 0.4.0
 
 - Add `check --format json` for direct use in scripts and CI.

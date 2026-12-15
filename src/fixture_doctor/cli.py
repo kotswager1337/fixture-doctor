@@ -17,11 +17,38 @@ def print_text(result, status, counts):
         if item.found:
             print(f"  Found:     {item.found}")
         print(f"  Hint:      {item.hint}")
-    if not result.references_checked:
+    print_summary(status, counts)
+
+
+def print_summary(status, counts):
+    if not counts["references_checked"]:
         print("No supported resource references were found.")
     print(f"{status}  {counts['files_scanned']} files scanned, "
           f"{counts['references_checked']} references checked, "
           f"{counts['problems']} problems, {counts['out_of_scope']} out of scope.")
+
+
+def escape_annotation(value, *, property_value=False):
+    value = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    if property_value:
+        value = value.replace(":", "%3A").replace(",", "%2C")
+    return value
+
+
+def print_annotations(result, root, status, counts):
+    workspace = Path(os.path.abspath(os.environ.get("GITHUB_WORKSPACE") or os.getcwd()))
+    for item in result.findings:
+        level = "notice" if item.severity == "scope" else "error"
+        source = root / item.source
+        fields = f"title={item.code}"
+        message = item.hint
+        if source.is_relative_to(workspace):
+            file = escape_annotation(source.relative_to(workspace).as_posix(), property_value=True)
+            fields = f"file={file},line={item.line},{fields}"
+        else:
+            message = f"{item.source}:{item.line} {message}"
+        print(f"::{level} {fields}::{escape_annotation(message)}")
+    print_summary(status, counts)
 
 
 def main(argv=None):
@@ -31,11 +58,12 @@ def main(argv=None):
     check = commands.add_parser("check", help="Scan a Godot project directory")
     check.add_argument("project", type=Path)
     check.add_argument("--report", type=Path, help="Write a JSON report to a new file")
-    check.add_argument("--format", choices=("text", "json"), default="text",
+    check.add_argument("--format", choices=("text", "json", "github"), default="text",
                        help="Choose the standard output format (default: text)")
     args = parser.parse_args(argv)
 
-    result = scan(Path(os.path.abspath(args.project)))
+    root = Path(os.path.abspath(args.project))
+    result = scan(root)
     status = {0: "PASS", 1: "FAIL", 2: "ERROR"}[result.exit_code]
     counts = {
         "files_scanned": result.files_scanned,
@@ -61,6 +89,8 @@ def main(argv=None):
         }
     if args.format == "json":
         print(json.dumps(report, ensure_ascii=True, indent=2))
+    elif args.format == "github":
+        print_annotations(result, root, status, counts)
     else:
         print_text(result, status, counts)
 

@@ -1,0 +1,17 @@
+name: Feature request
+description: Propose an improvement to Godot demo portability checks
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: Describe the fixture and the portability problem you want to detect.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Include a small synthetic example and the diagnostic or workflow you would expect.
+    validations:
+      required: true

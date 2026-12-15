@@ -4,3 +4,12 @@ __pycache__/
 artifacts/
 build/
 dist/
+.release-work/
+/versions/v*/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+.pytest_cache/
+.ruff_cache/

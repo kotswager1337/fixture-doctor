@@ -2,9 +2,16 @@ name: Bug report
 description: Report a scanner or CLI bug using a synthetic example
 body:
   - type: input
+    id: version
+    attributes:
+      label: Fixture Doctor version
+      description: Paste the output of fixture-doctor --version.
+    validations:
+      required: true
+  - type: input
     id: environment
     attributes:
-      label: Fixture Doctor, Python and OS versions
+      label: Python version, operating system and filesystem
     validations:
       required: true
   - type: textarea

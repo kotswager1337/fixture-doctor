@@ -2,6 +2,8 @@
 
 Fixture Doctor checks whether explicit Godot 4 demo resource paths will resolve after someone copies the project to another machine. It uses Python 3.12 and the standard library at runtime. Godot is optional for running the demos and unnecessary for the checks.
 
+It is intended for maintainers of demos, starter projects, and reproducible bug reports. The CLI has been verified locally on Windows. The CI matrix is configured for Windows and Linux.
+
 ## Quick start
 
 Run these commands from the Fixture Doctor repository root in an environment with Python 3.12.
@@ -72,7 +74,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install .
-      - run: fixture-doctor check "./examples/pass"
+      - run: fixture-doctor check "./examples/pass" --format github
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to run the test suite. Before publishing, complete the copyright notice in [LICENSE](LICENSE) with the actual rights holder and year.
+The `github` format uses paths relative to `GITHUB_WORKSPACE`, or the working directory when run locally. Findings outside that directory still appear in the job log without an inline file location. Portability and scan problems are errors, and skipped items are notices. Exit codes stay the same. Annotations contain diagnostic hints, which may include filenames. [GitHub workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands)
+
+See the [contribution guide](CONTRIBUTING.md), [bug report form](.github/ISSUE_TEMPLATE/bug_report.yml), [security policy](SECURITY.md), [change history](CHANGELOG.md), and [license](LICENSE). See the [release notes and publication guide](docs/RELEASING.md) for the local release history.

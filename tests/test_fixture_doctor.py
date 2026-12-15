@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from fixture_doctor import __version__
+from fixture_doctor.cli import escape_annotation
 from fixture_doctor.scan import scan
 
 
@@ -31,7 +32,8 @@ class FixtureDoctorTest(unittest.TestCase):
     def cli(self, *args):
         return subprocess.run(
             [sys.executable, "-X", "utf8", "-m", "fixture_doctor.cli", *map(str, args)],
-            capture_output=True, encoding="utf-8", check=False,
+            capture_output=True, encoding="utf-8", check=False, cwd=self.base,
+            env={**os.environ, "GITHUB_WORKSPACE": str(self.base)},
         )
 
     def test_multiple_resources_uid_and_path_and_project_settings(self):
@@ -192,6 +194,20 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(rejected.returncode, 2)
         self.assertEqual(json.loads(rejected.stdout), result)
         self.assertIn("REPORT_ERROR", rejected.stderr)
+
+    def test_github_annotations_use_workspace_paths_and_keep_exit_code(self):
+        source = "level,100%.tscn"
+        self.write(source, '[ext_resource path="uid://only"]\n' + resource("res://missing.png"))
+        run = self.cli("check", self.root, "--format", "github")
+        self.assertEqual(run.returncode, 1, run.stderr)
+        path = f"{self.root.name}/level%2C100%25.tscn"
+        self.assertIn(f"::notice file={path},line=1,title=UID_ONLY::", run.stdout)
+        self.assertIn(f"::error file={path},line=2,title=MISSING_RESOURCE::", run.stdout)
+        self.assertIn("FAIL", run.stdout)
+
+    def test_annotation_escaping_preserves_literal_percent_and_command_boundaries(self):
+        self.assertEqual(escape_annotation("a%0A\r\n::x"), "a%250A%0D%0A::x")
+        self.assertEqual(escape_annotation("a:,", property_value=True), "a%3A%2C")
 
     def test_exit_codes_and_report_cannot_overwrite_source(self):
         run = self.cli("check", self.root)
