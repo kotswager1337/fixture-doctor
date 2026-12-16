@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, baseline, clone, export, fixes, graph, local, projects, review, rules, verify_artifact, matrix_report, sarif, profile, web, desktop, pack, build_export
+from . import __version__, baseline, clone, export, fixes, graph, local, projects, review, rules, init_ci, verify_artifact, matrix_report, sarif, profile, web, desktop, pack, build_export
 from .scan import SCOPE, scan
 
 
@@ -91,6 +91,7 @@ def main(argv=None):
     fixes.add_command(commands)
     review.add_command(commands)
     rules.add_command(commands)
+    init_ci.add_command(commands)
     verify_artifact.add_command(commands)
     matrix_report.add_command(commands)
     sarif.add_command(commands)
@@ -133,6 +134,8 @@ def main(argv=None):
         return matrix_report.run_cli(args)
     if args.command == "verify-artifact":
         return verify_artifact.run_cli(args)
+    if args.command == "init-ci":
+        return init_ci.run_cli(args)
     if args.command == "explain":
         return rules.run_cli(args)
     if args.command == "review-pr":

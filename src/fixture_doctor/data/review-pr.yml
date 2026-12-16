@@ -1,0 +1,62 @@
+name: Godot PR review
+on: pull_request
+permissions:
+  contents: read
+
+jobs:
+  fixture-doctor:
+    name: Godot resource regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate trusted tool configuration
+        env:
+          TOOL_REPOSITORY: ${{ vars.FIXTURE_DOCTOR_REPOSITORY || 'kotswager1337/fixture-doctor' }}
+          TOOL_SHA: ${{ vars.FIXTURE_DOCTOR_COMMIT }}
+        run: |
+          if [[ ! "$TOOL_REPOSITORY" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ || ! "$TOOL_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "::error::Set FIXTURE_DOCTOR_COMMIT to a reviewed Fixture Doctor revision."
+            exit 2
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ${{ vars.FIXTURE_DOCTOR_REPOSITORY || 'kotswager1337/fixture-doctor' }}
+          ref: ${{ vars.FIXTURE_DOCTOR_COMMIT }}
+          path: trusted-tool
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install trusted Fixture Doctor
+        run: python -I -m pip install --no-deps ./trusted-tool
+      - name: Review Git objects without a PR checkout
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_SHA: ${{ github.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PROJECT_DIR: ${{ vars.GODOT_PROJECT_DIR || '.' }}
+        run: |
+          for sha in "$BASE_SHA" "$MERGE_SHA" "$PR_HEAD_SHA"; do
+            [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || exit 2
+          done
+          valid_project='^[[:alnum:]_./ -]+$'
+          if [[ ! "$PROJECT_DIR" =~ $valid_project || "/$PROJECT_DIR/" == *"/../"* || "$PROJECT_DIR" == /* ]]; then
+            echo "::error::GODOT_PROJECT_DIR must be a relative project path without parent traversal."
+            exit 2
+          fi
+          git init -q pr-data
+          git -C pr-data fetch --no-tags --depth=2 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "$MERGE_SHA"
+          [[ "$(git -C pr-data rev-list --parents -n 1 "$MERGE_SHA")" == "$MERGE_SHA $BASE_SHA $PR_HEAD_SHA" ]] || {
+            echo "::error::The fetched test merge did not match the pull request event."
+            exit 2
+          }
+          python -I -m fixture_doctor.cli review-pr "pr-data/$PROJECT_DIR" \
+            --base "$BASE_SHA" --head "$MERGE_SHA" --format github \
+            --report "${RUNNER_TEMP}/godot-pr-review.json"
+      - name: Keep the review report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: godot-pr-review
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/godot-pr-review.json

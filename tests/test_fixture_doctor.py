@@ -390,6 +390,18 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(checked.returncode, 1, checked.stderr)
         self.assertIn("digest_mismatch", json.loads(checked.stdout)["failures"])
 
+    def test_init_ci_previews_workflow_preserves_existing_files(self):
+        workflow = self.write(".github/workflows/review-pr.yml", "name: Existing workflow\n")
+        config = self.write("fixture-doctor.toml", 'projects = ["."]\n')
+        query = ("init-ci", self.root, "--project", ".", "--tool-commit", "a" * 40)
+        checked = self.cli(*query)
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        self.assertIn("-name: Existing workflow", checked.stdout)
+        self.assertIn("a" * 40, checked.stdout)
+        self.assertEqual(workflow.read_text(), "name: Existing workflow\n")
+        self.assertEqual(self.cli(*query, "--write-config").returncode, 2)
+        self.assertEqual(config.read_text(), 'projects = ["."]\n')
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

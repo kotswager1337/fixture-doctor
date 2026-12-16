@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.0
+
+- Generate a rollout configuration and show the proposed workflow diff.
+- Preserve existing configuration and workflow files.
+
 ## 0.47.0
 
 - Verify SHA-256 and release version claims against a delivered artifact.
