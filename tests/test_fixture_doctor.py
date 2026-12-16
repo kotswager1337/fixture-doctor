@@ -336,6 +336,20 @@ class FixtureDoctorTest(unittest.TestCase):
                 result = self.cli(*command, "--timeout", timeout, "--argument=" + code)
                 self.assertEqual(json.loads(result.stdout)["reason"], reason)
 
+    def test_compare_packs_records_changed_files_and_growth(self):
+        old = self.root / "old.zip"
+        new = self.root / "new.zip"
+        for path, files in ((old, {"gone": "x", "changed": "a"}),
+                            (new, {"changed": "bigger", "added": "xyz"})):
+            with zipfile.ZipFile(path, "w") as archive:
+                for name, value in files.items():
+                    archive.writestr(name, value)
+        result = self.cli("compare-packs", old, new, "--max-growth-bytes", "1")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual((report["added"], report["removed"], report["changed"]), (["added"], ["gone"], ["changed"]))
+        self.assertTrue(report["limit_exceeded"])
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

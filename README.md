@@ -274,3 +274,5 @@ Run fixture-doctor inspect-pack godot-pack.zip to list members, sizes and SHA-25
 Use fixture-doctor test-desktop ./bundle/game.exe --bundle ./bundle --trusted --ready FIXTURE_DOCTOR_READY --argument=--headless. The trusted bundle is copied before execution, and the test stops on an exact readiness line, early exit, crash or timeout. Remove --argument=--headless to test the normal display startup.
 
 Install the optional web dependencies (pip install 'fixture-doctor[web]') and install Playwright Chromium or select an existing Chromium executable with --chromium. Use fixture-doctor test-web ./web --ready fixtureDoctorReady --trusted. The trusted build is served with isolation headers on loopback. Missing local boot files and page errors are reported. The exported game should set globalThis.fixtureDoctorReady to true at the moment it can be used.
+
+Run fixture-doctor compare-packs before.zip after.zip --fail-on-removal --max-growth-bytes 5000000 to compare archive-member paths, byte digests and uncompressed content size. The trusted export demo's Broken preset omits runtime.json while the source-tree copy still contains it.

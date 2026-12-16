@@ -68,3 +68,35 @@ def run_cli(args):
         return 2
     print(json.dumps(report, ensure_ascii=True, indent=2))
     return 0
+
+def add_compare_command(commands):
+    parser = commands.add_parser("compare-packs", help="Compare ZIP package files and uncompressed bytes")
+    parser.add_argument("base", type=Path)
+    parser.add_argument("head", type=Path)
+    parser.add_argument("--max-growth-bytes", type=int)
+    parser.add_argument("--fail-on-removal", action="store_true")
+
+
+def run_compare(args):
+    try:
+        if any(path.suffix.lower() != ".zip" for path in (args.base, args.head)):
+            raise ValueError("Both packages must be ZIP exports.")
+        if args.max_growth_bytes is not None and args.max_growth_bytes < 0:
+            raise ValueError("The size-growth limit must be nonnegative.")
+        base, head = ({entry["path"]: entry for entry in inventory(path)["files"]} for path in (args.base, args.head))
+    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
+        print(f"PACK_ERROR  {error}", file=sys.stderr)
+        return 2
+    removed = sorted(base.keys() - head.keys())
+    added = sorted(head.keys() - base.keys())
+    changed = sorted(name for name in head.keys() & base.keys() if base[name]["sha256"] != head[name]["sha256"])
+    old_bytes = sum(item["size"] for item in base.values())
+    new_bytes = sum(item["size"] for item in head.values())
+    delta = new_bytes - old_bytes
+    exceeded = args.max_growth_bytes is not None and delta > args.max_growth_bytes
+    code = int(exceeded or (args.fail_on_removal and bool(removed)))
+    report = {"schema_version": 1, "added": added, "removed": removed, "changed": changed,
+              "base_bytes": old_bytes, "head_bytes": new_bytes, "delta_bytes": delta, "limit_exceeded": exceeded,
+              "exit_code": code}
+    print(json.dumps(report, ensure_ascii=True, indent=2))
+    return code

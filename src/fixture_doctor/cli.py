@@ -94,6 +94,7 @@ def main(argv=None):
     web.add_command(commands)
     desktop.add_command(commands)
     pack.add_command(commands)
+    pack.add_compare_command(commands)
     build_export.add_command(commands)
     args = parser.parse_args(argv)
     if args.command == "verify-clone":
@@ -112,6 +113,8 @@ def main(argv=None):
         return graph.run_cli(args, scan)
     if args.command == "build-export":
         return build_export.run_cli(args)
+    if args.command == "compare-packs":
+        return pack.run_compare(args)
     if args.command == "inspect-pack":
         return pack.run_cli(args)
     if args.command == "test-desktop":

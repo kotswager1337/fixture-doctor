@@ -1,4 +1,4 @@
-# Fixture Doctor v0.42.0
+# Fixture Doctor v0.43.0
 
-- Host the trusted Web export on loopback and probe Chromium startup.
-- Wait for a configured readiness flag and report missing files and browser errors.
+- Compare ZIP export members and bytes across builds.
+- Gate on removed files or an explicit growth threshold.
