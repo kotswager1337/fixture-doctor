@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.47.0
+
+- Verify SHA-256 and release version claims against a delivered artifact.
+- Report commit metadata as a claim without inferring build provenance.
+
 ## 0.46.0
 
 - Aggregate expected CI jobs across platforms and Godot versions.

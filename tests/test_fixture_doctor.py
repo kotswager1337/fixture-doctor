@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -371,6 +372,23 @@ class FixtureDoctorTest(unittest.TestCase):
         data = json.loads(checked.stdout)
         self.assertFalse(data["complete"])
         self.assertEqual([item["status"] for item in data["jobs"]], ["PASS", "MISSING"])
+
+    def test_verify_artifact_checks_hash_version_and_metadata_only_commit(self):
+        pack = self.root / "game.zip"
+        with zipfile.ZipFile(pack, "w") as archive:
+            archive.writestr("fixture-release.json", '{"version": "1.0.0"}')
+        metadata = self.write("artifact.json", json.dumps({
+            "sha256": hashlib.sha256(pack.read_bytes()).hexdigest(),
+            "version": "1.0.0", "commit": "a" * 40,
+        }))
+        query = ("verify-artifact", pack, metadata, "--version", "1.0.0", "--commit", "a" * 40)
+        checked = self.cli(*query)
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        self.assertEqual(json.loads(checked.stdout)["provenance"], "metadata_claim_only")
+        pack.write_bytes(pack.read_bytes() + b"changed")
+        checked = self.cli(*query)
+        self.assertEqual(checked.returncode, 1, checked.stderr)
+        self.assertIn("digest_mismatch", json.loads(checked.stdout)["failures"])
 
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")

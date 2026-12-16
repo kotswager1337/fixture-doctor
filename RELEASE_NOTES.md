@@ -1,4 +1,4 @@
-# Fixture Doctor v0.46.0
+# Fixture Doctor v0.47.0
 
-- Aggregate expected CI jobs across platforms and Godot versions.
-- Mark absent or invalid reports as incomplete and preserve paths to details.
+- Verify SHA-256 and release version claims against a delivered artifact.
+- Report commit metadata as a claim without inferring build provenance.
