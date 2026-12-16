@@ -50,7 +50,7 @@ jobs:
             --user "$(id -u):$(id -g)" --env HOME=/tmp \
             --volume "$PWD/artifacts:/reports" fixture-doctor-verifier \
             fixture-doctor verify-clone "$DEMO_URL" --ref "$DEMO_COMMIT" \
-              --project-dir "$DEMO_PROJECT" --report /reports/clone-report.json
+              --project-dir "$DEMO_PROJECT" --run-godot --report /reports/clone-report.json
       - name: Keep the clone report
         if: always()
         uses: actions/upload-artifact@v4

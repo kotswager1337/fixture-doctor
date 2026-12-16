@@ -16,7 +16,7 @@ from .git_tree import resolve_commit
 from .scan import ESCAPES, quoted, redirected, scan, tokens
 
 
-STAGES = ("clone", "submodules", "git_lfs", "resources", "import", "startup")
+STAGES = ("clone", "submodules", "git_lfs", "resources", "engine", "import", "startup")
 STATUS = {0: "PASS", 1: "FAIL", 2: "ERROR"}
 GITHUB_URL = re.compile(r"https://github\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+")
 ENGINE_ERROR = re.compile(
@@ -35,15 +35,16 @@ class VerificationError(Exception):
 def add_command(commands):
     verify = commands.add_parser(
         "verify-clone",
-        help="Verify a fresh clone of a trusted public GitHub Godot 4 project",
-        description="Clone and smoke-test a trusted public GitHub Godot 4 project.",
+        help="Verify a fresh clone of a public GitHub Godot 4 project",
+        description="Clone and statically check a public GitHub Godot 4 project.",
         epilog="Import and startup can execute project code. Only use trusted commits. "
                "In CI use an isolated runner without secrets.",
     )
     verify.add_argument("repository", help="Public https://github.com/OWNER/REPO[.git] URL")
     verify.add_argument("--ref", help="Branch, tag or full commit ID (default: remote default branch)")
     verify.add_argument("--project-dir", default=".", help="Project directory inside the clone (default: .)")
-    verify.add_argument("--godot", default="godot", help="Godot 4 editor executable (default: godot on PATH)")
+    verify.add_argument("--run-godot", action="store_true", help="Opt into Godot import and startup for trusted code")
+    verify.add_argument("--godot", help="Select an editor binary and opt into running trusted code")
     verify.add_argument("--report", type=Path, help="Write a JSON report to a new file")
     for option, default, description in (
         ("download", 300, "each Git stage (clone, submodules, Git LFS)"),
@@ -290,10 +291,11 @@ def check_startup(godot, root, stage, timeout):
 def verify(args, *, local_remote=None):
     """Run the same pipeline for GitHub and for injected local remotes in tests."""
     stages = {name: {"status": "SKIPPED"} for name in STAGES}
+    run_engine = args.run_godot or args.godot is not None
     report = {
-        "schema_version": 3, "tool_version": __version__, "repository": args.repository,
+        "schema_version": 4, "tool_version": __version__, "repository": args.repository,
         "requested_ref": args.ref, "commit": None, "project_dir": args.project_dir,
-        "godot_version": None, "startup_frame_limit": FRAMES, "stages": stages,
+        "godot_version": None, "mode": "godot" if run_engine else "static", "startup_frame_limit": FRAMES, "stages": stages,
         "status": "ERROR", "exit_code": 2, "reason": None,
     }
     name = "clone"
@@ -336,25 +338,34 @@ def verify(args, *, local_remote=None):
                                         result.exit_code)
             stages[name]["status"] = "PASS"
 
-            name = "import"
-            godot, report["godot_version"] = engine_version(args.godot, work)
-            engine_run(godot, root, stages[name], args.import_timeout, "--import")
-            stages[name]["status"] = "PASS"
+            if run_engine:
+                name = "engine"
+                godot, report["godot_version"] = engine_version(args.godot or "godot", work)
+                stages[name]["status"] = "PASS"
 
-            name = "startup"
-            check_startup(godot, root, stages[name], args.startup_timeout)
-            stages[name]["status"] = "PASS"
+                name = "import"
+                engine_run(godot, root, stages[name], args.import_timeout, "--import")
+                stages[name]["status"] = "PASS"
+
+                name = "startup"
+                check_startup(godot, root, stages[name], args.startup_timeout)
+                stages[name]["status"] = "PASS"
+            else:
+                for stage in ("engine", "import", "startup"):
+                    stages[stage]["reason"] = "Godot execution was not requested."
             name = None
         report.update(status="PASS", exit_code=0)
     except (VerificationError, OSError, subprocess.TimeoutExpired) as error:
         code = error.code if isinstance(error, VerificationError) else 2
         reason = str(error)
         if isinstance(error, subprocess.TimeoutExpired):
-            reason = ("Godot version detection exceeded 10s." if name == "import"
+            reason = ("Godot version detection exceeded 10s." if name == "engine"
                       else f"Git {name} exceeded the {args.download_timeout}s time limit.")
         if name is not None:
             stages[name].update(status=STATUS[code], reason=reason)
-        report.update(status=STATUS[code], exit_code=code, reason=reason)
+        report.update(status=STATUS[code], exit_code=code, reason=reason, failed_stage=name)
+    for stage in stages.values():
+        stage["executed"] = stage["status"] != "SKIPPED"
     return report
 
 
@@ -371,10 +382,11 @@ def run_cli(args, *, local_remote=None):
         except (OSError, ValueError) as error:
             report.update(status="ERROR", exit_code=2, reason=f"Could not write JSON report: {error}")
     print(f"Repository {report['repository']} | commit {report['commit'] or '(unresolved)'} | "
-          f"project {report['project_dir']} | Godot {report['godot_version'] or '(not detected)'}")
+          f"project {report['project_dir']} | mode {report['mode']} | Godot {report['godot_version'] or '(not detected)'}")
     for name, stage in report["stages"].items():
         exit_code = f" (exit {stage['exit_code']})" if "exit_code" in stage else ""
-        print(f"{name}: {stage['status']}{exit_code}")
+        detail = f" | {stage['reason']}" if "reason" in stage else ""
+        print(f"{name}: {stage['status']}{exit_code}{detail}")
         for item in stage.get("findings", []):
             if item["severity"] != "scope":
                 print(f"  {item['code']} {item['source']}:{item['line']} {item['reference']} | {item['hint']}")

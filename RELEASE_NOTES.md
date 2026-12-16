@@ -1,5 +1,5 @@
-# Fixture Doctor v0.21.0
+# Fixture Doctor v0.22.0
 
-- Discover Godot projects with check-all and report results separately.
-- Select independent projects with an explicit TOML list.
-- Isolate nested res:// namespaces so resources cannot satisfy checks for the wrong project.
+- Verify freshly cloned projects in static mode by default.
+- Run the Godot version check, import and startup only with an explicit option for trusted code.
+- Record each executed stage, the selected mode and the failing stage in clone schema 4.

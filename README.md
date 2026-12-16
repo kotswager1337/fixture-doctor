@@ -65,21 +65,21 @@ Binary resources can be targets. Their contents, script-generated paths, engine 
 
 ## Verify a fresh GitHub clone
 
-Install Git, Git LFS with support for `git lfs ls-files --json`, and the Godot 4 **editor** on Windows or Linux. On Windows, select the accompanying `_console.exe` if your Godot binary does not expose console output.
+Install Git and Git LFS with support for `git lfs ls-files --json`. For the optional smoke test, install the Godot 4 **editor**. On Windows, select the accompanying `_console.exe` if your Godot binary does not expose console output.
 
 ```sh
 fixture-doctor verify-clone https://github.com/OWNER/REPO.git --ref v0.1.0
 fixture-doctor verify-clone https://github.com/OWNER/REPO.git --ref main --project-dir examples/platformer --godot godot --report artifacts/clone-report.json
 ```
 
-Use a branch, a tag or a full commit SHA. Use `refs/heads/NAME` or `refs/tags/NAME` to disambiguate a shared name. Omit `--ref` to verify the remote default branch. The report records the resolved commit, even when a branch or tag is supplied. The project directory defaults to the root and must stay within the clone. The optional JSON report uses schema version 3 and requires a new destination. It contains each stage's status and diagnostics, the requested ref, resolved commit, project directory, and detected Godot version when available.
+Use a branch, a tag or a full commit SHA. Use `refs/heads/NAME` or `refs/tags/NAME` to disambiguate a shared name. Omit `--ref` to verify the remote default branch. The report records the resolved commit, even when a branch or tag is supplied. The project directory defaults to the root and must stay within the clone. The optional JSON report uses schema version 4 and requires a new destination. It contains each stage's status and diagnostics, the requested ref, resolved commit, project directory, and detected Godot version when available.
 
 **Only run this command on trusted commits and dependencies.** Both import and runtime can execute project code, including editor plugins, scripts and native extensions. In CI, use an isolated runner or container without secrets or credentials. Git fetches over HTTPS without credential helpers or prompts. Submodule remotes must be reachable over HTTPS.
 
 1. Clone and check out the requested revision into a new temporary directory.
 2. Update recursive submodules at the recorded commits and download Git LFS objects for the checkout and its submodules. Verify materialized file contents against the LFS object IDs.
 3. Run the existing static resource analysis on the selected project, with file, line and reference diagnostics.
-4. Import headlessly, then start the default scene normally in a separate headless process with `--quit-after 60`. Check that Godot logs loading the configured scene, resolving its UID through Godot when needed. Inspect both output streams for engine and script errors, including errors Godot reports with exit code 0.
+4. With `--run-godot` or `--godot PATH`, check the engine version and import headlessly, then start the default scene normally in a separate headless process with `--quit-after 60`. Check that Godot logs loading the configured scene, resolving its UID through Godot when needed. Inspect both output streams for engine and script errors, including errors Godot reports with exit code 0.
 5. Clean up the temporary checkout and report the outcome. Stages after a failure are marked `SKIPPED`.
 
 `--download-timeout` defaults to 300 seconds per Git stage. `--import-timeout` defaults to 180 seconds and `--startup-timeout` to 30 seconds. Godot version detection has a 10-second limit. All configurable timeouts use whole seconds.
@@ -215,3 +215,5 @@ Run `fixture-doctor baseline ./game baseline.json` once. Commit and review the g
 ## Scan a repository of Godot projects
 
 Run `fixture-doctor check-all . --format json` to discover exact project.godot filenames and get one report per project. To select a subset, pass `--config fixture-doctor.toml` with `projects = ["game", "examples/demo", "addons/sample"]`. Paths are relative to the scanned repository directory. Nested projects have separate res:// namespaces. Exit status is the highest per-project scan code.
+
+Clone verification now defaults to static mode. For trusted code, use `--run-godot` to select the editor on PATH, or retain an explicit `--godot PATH`. Clone schema 4 adds mode, an engine compatibility stage, executed flags and failed_stage on failures.

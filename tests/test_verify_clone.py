@@ -60,6 +60,19 @@ class CloneTests(unittest.TestCase):
         self.assertEqual(report["exit_code"], 1, report)
         self.assertIn("CASE_MISMATCH", [finding["code"] for finding in report["stages"]["resources"]["findings"]])
 
+    def test_static_default_and_opt_in_engine_failure(self):
+        _, complete = create_demo(self.remote)
+        with patch.object(clone, "engine_version") as engine:
+            result = self.verify("--ref", complete)
+        engine.assert_not_called()
+        self.assertEqual((result["mode"], result["exit_code"]), ("static", 0), result)
+        self.assertTrue(result["stages"]["resources"]["executed"])
+        self.assertFalse(result["stages"]["engine"]["executed"])
+        result = self.verify("--ref", complete, "--godot", "no-fixture-doctor-test-engine")
+        self.assertEqual((result["mode"], result["exit_code"], result["failed_stage"]), ("godot", 2, "engine"))
+        self.assertTrue(result["stages"]["engine"]["executed"])
+        self.assertFalse(result["stages"]["import"]["executed"])
+
     def test_invalid_ref(self):
         create_demo(self.remote)
         report = self.verify("--ref", "no-such-ref")
