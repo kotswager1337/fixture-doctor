@@ -12,7 +12,7 @@ from .scan import SCOPE, scan
 
 def print_text(result, status, counts):
     for item in result.findings:
-        print(f"{item.code}  {item.source}:{item.line}")
+        print(f"{item.code}  {item.source}:{item.line} [{item.certainty}]")
         if item.reference:
             print(f"  Reference: {item.reference}")
         if item.reference_type:

@@ -106,6 +106,7 @@ class FixtureDoctorTest(unittest.TestCase):
             ("MISSING_RESOURCE", 7, "gdscript.preload"),
             ("DYNAMIC_REFERENCE", 10, "gdscript.load"),
         ])
+        self.assertEqual([item.certainty for item in result.findings], ["confirmed", "unverified"])
 
     def test_dependents_command_transitive_chain_and_cycle(self):
         self.write("main.tscn", resource("res://level.tscn"))

@@ -141,7 +141,7 @@ class TreePath:
         entry = self.tree.entries.get(self.path)
         if entry is None:
             raise FileNotFoundError(2, "Path is absent from the Git tree.", self.path.as_posix())
-        return SimpleNamespace(st_mode=MODES[entry[0]])
+        return SimpleNamespace(st_mode=MODES[entry[0]], st_gitlink=entry[0] == b"160000")
 
     def is_dir(self):
         return stat.S_ISDIR(self.lstat().st_mode)

@@ -240,3 +240,7 @@ For a copyable, public-repository PR setup and branch protection steps, see [Ins
 Run `fixture-doctor suggest-fixes ./game`. The diff appears on standard output and the justification on standard error. The preview can correct uniquely verified file casing or an old missing path when one regular sidecar-backed resource has the declared UID. Ambiguous case collisions, uncertain source locations, and multiple UID candidates produce no edit. Review the diff before applying it with Git or an editor. The command never writes source files.
 
 See [Public Godot regression corpus](docs/PUBLIC_CORPUS.md) for a reproducible static scan.
+
+## Confidence in findings
+
+Finding records now include the additive certainty field. Confirmed findings have static evidence. Unverified findings name the limitation or scan error, such as a dynamic resource path or a Git submodule selected through an unavailable Git pointer. Potential export exclusions report suspected. The existing severity and exit codes retain their meanings.

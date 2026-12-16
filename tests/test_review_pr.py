@@ -122,6 +122,21 @@ class ReviewTests(unittest.TestCase):
         uncached = review(self.project, self.base, self.failed_commit, use_cache=False)
         self.assertEqual(cached, uncached)
 
+    def test_unavailable_gitlink_explains_unverified_reference(self):
+        source = self.project / "scenes/submodule.tscn"
+        source.write_text(scene("res://vendor/texture.svg"), encoding="utf-8")
+        git(self.root, "add", ".")
+        git(self.root, "update-index", "--add", "--cacheinfo",
+            f"160000,{self.base},examples/platformer/vendor")
+        git(self.root, "commit", "-m", "Record a submodule pointer without a checkout")
+        report = review(self.project, self.passed, "HEAD")
+        related = [item for item in report["out_of_scope"]["head"]
+                   if item["code"] == "SUBMODULE_UNAVAILABLE"]
+        self.assertEqual(len(related), 1, report)
+        self.assertEqual(related[0]["certainty"], "unverified")
+        self.assertIn("without its contents", related[0]["hint"])
+        self.assertEqual(report["counts"]["new"], 0)
+
     def test_merge_and_restoration(self):
         self.assertEqual(git(self.root, "rev-parse", self.failed_commit + "^1"), self.base)
         self.assertEqual(git(self.root, "diff", "--name-only", self.base, self.failed_commit, "--",

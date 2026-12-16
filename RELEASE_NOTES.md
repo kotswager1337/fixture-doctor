@@ -1,5 +1,5 @@
-# Fixture Doctor v0.29.0
+# Fixture Doctor v0.30.0
 
-- Add a repeatable static corpus of three pinned public Godot demos.
-- Record complete scanner outcomes and distinguish checked projects from synthetic regression fixtures.
-- Preserve the original synthetic missing texture and unchanged-scene PR demos.
+- Mark scan findings as confirmed or unverified, independently of existing severity.
+- Explain when a committed submodule pointer prevents static verification of a reference.
+- Mark static export exclusions as suspected.

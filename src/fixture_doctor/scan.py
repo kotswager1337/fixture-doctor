@@ -39,6 +39,11 @@ class Finding:
     severity: str
     found: str | None = None
     reference_type: str | None = None
+    certainty: str = field(init=False)
+
+    def __post_init__(self):
+        certainty = "confirmed" if self.severity == "problem" else "unverified"
+        object.__setattr__(self, "certainty", certainty)
 
 
 @dataclass
@@ -192,6 +197,10 @@ def check_reference(root, raw, report, *, nested_projects=(), directory_cache=No
                 return True
             current = matches[0]
             info = current.lstat()
+            if getattr(info, "st_gitlink", False):
+                report("SUBMODULE_UNAVAILABLE", "The committed tree records a submodule pointer without its contents.",
+                       "scope")
+                return False
             if redirected(info):
                 report("REDIRECTED_RESOURCE", "Point to a regular file without using a link or reparse point.")
                 return True

@@ -79,7 +79,7 @@ def run_cli(args):
                 chains = [[asdict(edge) for edge in chain] for chain in dependency_chains(result.references, target)
                           if chain[0].source.lower().endswith(".tscn")]
                 if chains:
-                    checks.append({"preset": name, "pattern": value, "line": line, "target": target, "scene_chains": chains})
+                    checks.append({"preset": name, "pattern": value, "line": line, "target": target, "scene_chains": chains, "certainty": "suspected"})
     if not selected:
         print(f"EXPORT_CHECK_ERROR  No preset named {args.preset!r}.", file=sys.stderr)
         return 2
