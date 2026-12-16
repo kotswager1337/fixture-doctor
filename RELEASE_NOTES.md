@@ -1,4 +1,4 @@
-# Fixture Doctor v0.33.0
+# Fixture Doctor v0.34.0
 
-- Add a reproducible engine compatibility matrix for selected Godot 4 editors.
-- Record the detected binary version and every executed, failed or skipped stage.
+- Identify declared scene inheritance and instances in the static graph.
+- Trace derived and instancing scenes to missing resources in the base scene.

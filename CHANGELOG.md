@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.0
+
+- Identify declared scene inheritance and instances in the static graph.
+- Trace derived and instancing scenes to missing resources in the base scene.
+
 ## 0.33.0
 
 - Add a reproducible engine compatibility matrix for selected Godot 4 editors.

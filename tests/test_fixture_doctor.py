@@ -234,6 +234,19 @@ class FixtureDoctorTest(unittest.TestCase):
         self.write("rules.toml", '[rules]\nMISSING_RESOURCE = "invalid"')
         self.assertEqual(self.cli("check", self.root, "--rules", path).returncode, 2)
 
+    def test_scene_inheritance_and_instance_edges(self):
+        self.write("base.tscn", resource("res://missing.svg"))
+        declaration = '[ext_resource type="PackedScene" path="res://base.tscn" id="1_base"]'
+        self.write("child.tscn", declaration + '\n[node name="Inherited" instance=ExtResource("1_base")]')
+        self.write("main.tscn", declaration + '\n[node name="Main" type="Node"]\n'
+                   '[node name="Subscene" parent="." instance=ExtResource("1_base")]')
+        result = self.cli("dependents", self.root, "res://missing.svg", "--format", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        chains = json.loads(result.stdout)["chains"]
+        kinds = {chain[0]["source"]: chain[0]["reference_type"] for chain in chains}
+        self.assertEqual(kinds["child.tscn"], "scene.inherited")
+        self.assertEqual(kinds["main.tscn"], "scene.instance")
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

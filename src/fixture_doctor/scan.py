@@ -85,7 +85,27 @@ def quoted(token):
     return len(token) >= 2 and token.startswith('"') and token.endswith('"')
 
 
-def declarations(lines, settings):
+def scene_instances(lines):
+    instances = {}
+    first_node = True
+    for line in lines:
+        tokens_in_line = tokens(line.strip())
+        if tokens_in_line[:2] != ["[", "node"] or tokens_in_line[-1:] != ["]"]:
+            continue
+        attributes = tokens_in_line[2:-1]
+        for index in range(len(attributes) - 5):
+            if attributes[index:index + 4] != ["instance", "=", "ExtResource", "("]:
+                continue
+            ident, close = attributes[index + 4:index + 6]
+            if quoted(ident) and close == ")":
+                kind = "scene.inherited" if first_node and "parent" not in attributes else "scene.instance"
+                instances.setdefault(ident[1:-1], kind)
+        first_node = False
+    return instances
+
+
+def declarations(lines, settings, *, scene=False):
+    instances = scene_instances(lines) if scene else {}
     section = None
     for number, line in enumerate(lines, 1):
         line = line.strip()
@@ -128,7 +148,8 @@ def declarations(lines, settings):
             values[key] = value[1:-1]
         if valid and ("path" in values or values.get("uid", "").startswith("uid://")):
             uid = values.get("uid") if "path" in values else None
-            yield number, values.get("path", values.get("uid")), True, "ext_resource", uid
+            kind = instances.get(values.get("id"), "ext_resource") if values.get("type") == "PackedScene" else "ext_resource"
+            yield number, values.get("path", values.get("uid")), True, kind, uid
         else:
             yield number, line, False, "ext_resource", None
 
@@ -266,7 +287,7 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
             return
         is_script = source.suffix.lower() == ".gd"
         settings = source == project
-        key = (settings, is_script, contents)
+        key = (settings, is_script, source.suffix.lower(), contents)
         if parse_cache is not None and key in parse_cache:
             entries = parse_cache[key]
         else:
@@ -277,7 +298,7 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                 line = len(re.findall(rb"\r\n|\r|\n", before_error)) + 1
                 add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
                 return
-            entries = tuple(script_declarations(lines) if is_script else declarations(lines, settings))
+            entries = tuple(script_declarations(lines) if is_script else declarations(lines, settings, scene=source.suffix.lower() == ".tscn"))
             if parse_cache is not None and len(parse_cache) < 4096 and len(contents) <= 65536:
                 parse_cache[key] = entries
         result.files_scanned += 1

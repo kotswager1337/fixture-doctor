@@ -254,3 +254,5 @@ Pass --rules rules.toml to check. A [rules] table maps codes to error, warning o
 ## Validate Godot versions
 
 With the wheel installed, run python examples/engine_matrix.py --godot <editor> repeatedly for multiple editors in the same command. Each editor runs the same trusted fixture through clone, static verification, engine identification, import and startup. The report lists each binary version and stage. Missing editors are marked SKIPPED and cause an incomplete return code. This matrix records compatibility for tested binaries and fixtures.
+
+PackedScene dependencies associated with a literal node instance are labeled scene.inherited for an inherited root and scene.instance for ordinary instances. The graph traces through the declared scene to its own dependencies.
