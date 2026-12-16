@@ -247,6 +247,20 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(kinds["child.tscn"], "scene.inherited")
         self.assertEqual(kinds["main.tscn"], "scene.instance")
 
+    def test_shader_includes_chain_cycle_and_comment(self):
+        self.write("material.tres", resource("res://fx/first.gdshader"))
+        self.write("fx/first.gdshader", '/* #include "ignored.gdshaderinc" */\n#include "second.gdshaderinc"')
+        self.write("fx/second.gdshaderinc", '#include "loop.gdshaderinc"\n#include "missing.gdshaderinc"')
+        self.write("fx/loop.gdshaderinc", '#include "second.gdshaderinc"')
+        result = scan(self.root)
+        finding, = result.findings
+        self.assertEqual((finding.reference, finding.reference_type, finding.line),
+                         ("res://fx/missing.gdshaderinc", "shader.include", 2))
+        command = self.cli("dependents", self.root, "fx/missing.gdshaderinc", "--format", "json")
+        chains = json.loads(command.stdout)["chains"]
+        material = next(chain for chain in chains if chain[0]["source"] == "material.tres")
+        self.assertEqual(len(material), 3)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

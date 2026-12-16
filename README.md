@@ -256,3 +256,5 @@ Pass --rules rules.toml to check. A [rules] table maps codes to error, warning o
 With the wheel installed, run python examples/engine_matrix.py --godot <editor> repeatedly for multiple editors in the same command. Each editor runs the same trusted fixture through clone, static verification, engine identification, import and startup. The report lists each binary version and stage. Missing editors are marked SKIPPED and cause an incomplete return code. This matrix records compatibility for tested binaries and fixtures.
 
 PackedScene dependencies associated with a literal node instance are labeled scene.inherited for an inherited root and scene.instance for ordinary instances. The graph traces through the declared scene to its own dependencies.
+
+External .gdshader and .gdshaderinc files support quoted #include paths, including paths relative to their containing file. Comments are ignored and graph traversal handles cycles. Conditional preprocessing and built-in shaders are outside this static analysis. See [shader preprocessing](https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/shader_preprocessor.html).

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.35.0
+
+- Trace static shader includes from materials to missing files.
+- Ignore commented directives and terminate graph traversal through cycles.
+
 ## 0.34.0
 
 - Identify declared scene inheritance and instances in the static graph.

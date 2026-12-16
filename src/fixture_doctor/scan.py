@@ -1,5 +1,6 @@
 import hashlib
 import json
+import posixpath
 import re
 import stat
 from collections import defaultdict
@@ -11,7 +12,8 @@ from .gdscript import script_declarations
 from .graph import Reference, resource_name
 
 
-SOURCE_SUFFIXES = {".tscn", ".tres", ".gd"}
+SHADER_SUFFIXES = {".gdshader", ".gdshaderinc"}
+SOURCE_SUFFIXES = {".tscn", ".tres", ".gd"} | SHADER_SUFFIXES
 EXCLUDED = {".git", ".godot"}
 SCOPE = {
     "engine": "Godot 4",
@@ -154,6 +156,31 @@ def declarations(lines, settings, *, scene=False):
             yield number, line, False, "ext_resource", None
 
 
+SHADER_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)')
+SHADER_INCLUDE = re.compile(r'^\s*#\s*include\s+"((?:\\.|[^"\\])*)"\s*$')
+
+
+def relative_resource(parent, path):
+    return "res://" + posixpath.normpath(posixpath.join(parent, path))
+
+
+def shader_declarations(lines, parent):
+    text = "\n".join(lines)
+
+    def mask(match):
+        if match[0].startswith('"'):
+            return match[0]
+        return "".join("\n" if char == "\n" else " " for char in match[0])
+
+    for number, line in enumerate(SHADER_TOKEN.sub(mask, text).split("\n"), 1):
+        match = SHADER_INCLUDE.fullmatch(line)
+        if match:
+            path = match[1]
+            if not path.startswith("res://") and not MACHINE_PATH.match(path):
+                path = relative_resource(parent, path)
+            yield number, path, True, "shader.include", None
+
+
 def decode_path(raw):
     return re.sub(r"\\(.)", lambda match: ESCAPES.get(match[1], match[0]), raw)
 
@@ -287,7 +314,9 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
             return
         is_script = source.suffix.lower() == ".gd"
         settings = source == project
-        key = (settings, is_script, source.suffix.lower(), contents)
+        shader = source.suffix.lower() in SHADER_SUFFIXES
+        relative_parent = source.parent.relative_to(root).as_posix() if shader else None
+        key = (settings, is_script, source.suffix.lower(), relative_parent, contents)
         if parse_cache is not None and key in parse_cache:
             entries = parse_cache[key]
         else:
@@ -298,7 +327,12 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                 line = len(re.findall(rb"\r\n|\r|\n", before_error)) + 1
                 add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
                 return
-            entries = tuple(script_declarations(lines) if is_script else declarations(lines, settings, scene=source.suffix.lower() == ".tscn"))
+            if shader:
+                entries = tuple(shader_declarations(lines, relative_parent))
+            elif is_script:
+                entries = tuple(script_declarations(lines))
+            else:
+                entries = tuple(declarations(lines, settings, scene=source.suffix.lower() == ".tscn"))
             if parse_cache is not None and len(parse_cache) < 4096 and len(contents) <= 65536:
                 parse_cache[key] = entries
         result.files_scanned += 1
