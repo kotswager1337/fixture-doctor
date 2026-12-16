@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.0
+
+- Recognize static FileAccess reads of res:// files.
+- Carry data-file dependencies into export analysis and identify dynamic calls.
+
 ## 0.37.0
 
 - Check add-on entry scripts and distinguish active, inactive and unknown status.

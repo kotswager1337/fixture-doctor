@@ -282,6 +282,24 @@ class FixtureDoctorTest(unittest.TestCase):
             ("plugin.active", "problem"), ("plugin.inactive", "scope"), ("project.autoload", "problem"),
         ])
 
+    def test_fileaccess_literal_json_inputs_and_export_chain(self):
+        self.write("scene.tscn", resource("res://reader.gd"))
+        self.write("data.json", "{}")
+        self.write("reader.gd", '\n'.join([
+            'var data = FileAccess.get_file_as_string("res://data.json")',
+            '# FileAccess.open("res://ignored.json", FileAccess.READ)',
+            "var text = 'FileAccess.get_file_as_bytes(\"res://decoy.json\")'",
+            'var lookup = FileAccess.get_file_as_bytes(name)',
+        ]))
+        self.write("export_presets.cfg", '[preset.0]\nname="Test"\nexclude_filter="*.json"')
+        result = scan(self.root)
+        finding, = result.findings
+        self.assertEqual(finding.code, "DYNAMIC_REFERENCE")
+        command = self.cli("check-export", self.root, "--format", "json")
+        self.assertEqual(command.returncode, 1, command.stderr)
+        conflict, = json.loads(command.stdout)["potential_conflicts"]
+        self.assertEqual(conflict["target"], "data.json")
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

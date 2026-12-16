@@ -262,3 +262,5 @@ External .gdshader and .gdshaderinc files support quoted #include paths, includi
 The scanner checks file-relative external buffer and image URIs in .gltf files. Data URIs and buffer-view images need no external file; remote URIs are outside static verification. JSON dependency diagnostics point to the model document. Malformed JSON includes its parser line. See the [glTF specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
 
 The scanner checks the script setting in addons/**/plugin.cfg. The editor_plugins enabled list in project.godot marks active add-ons. A missing inactive or unknown add-on script is shown without blocking an ordinary scan. Autoloads are checked independently.
+
+Static GDScript checking also supports FileAccess.get_file_as_string, FileAccess.get_file_as_bytes and FileAccess.open with the explicit READ mode. Literal res:// inputs enter the dependency and export graphs. Nonliteral inputs remain outside the scope. See [Godot FileAccess](https://docs.godotengine.org/en/stable/classes/class_fileaccess.html).

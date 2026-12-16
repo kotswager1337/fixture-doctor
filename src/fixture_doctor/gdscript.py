@@ -26,6 +26,24 @@ def script_declarations(lines):
         offset = match.start()
 
     for index, (kind, token, line) in enumerate(tokens):
+        names = [entry[1] for entry in tokens[max(0, index - 3):index]]
+        qualified = names[-2:] == ["FileAccess", "."] and names[:1] != ["."]
+        if qualified and token in {"open", "get_file_as_string", "get_file_as_bytes"}:
+            values = [entry[1] for entry in tokens[index + 1:index + 8]]
+            if not values or values[0] != "(":
+                continue
+            if token == "open" and values[2:7] == [",", "FileAccess", ".", "WRITE", ")"]:
+                continue
+            kinds = [entry[0] for entry in tokens[index + 1:index + 8]]
+            close = values[2:3] == [")"] if token != "open" else values[2:7] == [
+                ",", "FileAccess", ".", "READ", ")"
+            ]
+            reference_type = f"gdscript.FileAccess.{token}"
+            if close and kinds[1:2] == ["string"]:
+                yield line, values[1][1:-1], True, reference_type, None
+            else:
+                yield line, f"FileAccess.{token}(...)", False, reference_type, None
+            continue
         if kind != "word" or token not in {"load", "preload"}:
             continue
         if index and tokens[index - 1][1] in {".", "func"}:
