@@ -1,4 +1,4 @@
-# Fixture Doctor v0.43.0
+# Fixture Doctor v0.44.0
 
-- Compare ZIP export members and bytes across builds.
-- Gate on removed files or an explicit growth threshold.
+- Add a static PR profile and an opt-in trusted release profile.
+- Report selected, executed and skipped stages with their individual results.

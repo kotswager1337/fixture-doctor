@@ -276,3 +276,5 @@ Use fixture-doctor test-desktop ./bundle/game.exe --bundle ./bundle --trusted --
 Install the optional web dependencies (pip install 'fixture-doctor[web]') and install Playwright Chromium or select an existing Chromium executable with --chromium. Use fixture-doctor test-web ./web --ready fixtureDoctorReady --trusted. The trusted build is served with isolation headers on loopback. Missing local boot files and page errors are reported. The exported game should set globalThis.fixtureDoctorReady to true at the moment it can be used.
 
 Run fixture-doctor compare-packs before.zip after.zip --fail-on-removal --max-growth-bytes 5000000 to compare archive-member paths, byte digests and uncompressed content size. The trusted export demo's Broken preset omits runtime.json while the source-tree copy still contains it.
+
+Run fixture-doctor ci-profile pr ./game --base BASE --head MERGE for a Git-only review. The release profile requires --trusted and explicitly selected clone, pack export or desktop stages; the JSON report records each stage and preserves the exact commit from review/clone. After a failed stage, subsequent selected stages are skipped.

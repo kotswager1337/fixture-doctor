@@ -1,3 +1,3 @@
 """Portability, clone verification and pull request review for Godot 4 demos."""
 
-__version__ = "0.43.0"
+__version__ = "0.44.0"
