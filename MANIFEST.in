@@ -10,3 +10,4 @@ include examples/benchmark.py
 include examples/release_demos.py
 
 include examples/public_corpus.json examples/run_public_corpus.py
+include examples/engine_matrix.py

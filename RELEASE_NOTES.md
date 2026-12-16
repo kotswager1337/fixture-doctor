@@ -1,4 +1,4 @@
-# Fixture Doctor v0.32.0
+# Fixture Doctor v0.33.0
 
-- Configure static check levels and documented project-relative exceptions.
-- Explain the effective setting for a rule and source path.
+- Add a reproducible engine compatibility matrix for selected Godot 4 editors.
+- Record the detected binary version and every executed, failed or skipped stage.

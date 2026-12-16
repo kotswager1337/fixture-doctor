@@ -250,3 +250,7 @@ Finding JSON includes a stable finding_id. Its input is the finding code, source
 ## Configure check rules
 
 Pass --rules rules.toml to check. A [rules] table maps codes to error, warning or off. Each [[exceptions]] item supplies rule, path (case-sensitive project-relative glob) and reason. A matching exception sets the effective level to off. Original findings remain in JSON alongside rule_decisions. Parser and I/O errors remain blocking. Use fixture-doctor explain MISSING_RESOURCE scenes/demo.tscn --rules rules.toml to see the applied rule and exceptions.
+
+## Validate Godot versions
+
+With the wheel installed, run python examples/engine_matrix.py --godot <editor> repeatedly for multiple editors in the same command. Each editor runs the same trusted fixture through clone, static verification, engine identification, import and startup. The report lists each binary version and stage. Missing editors are marked SKIPPED and cause an incomplete return code. This matrix records compatibility for tested binaries and fixtures.
