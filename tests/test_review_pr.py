@@ -137,6 +137,26 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("without its contents", related[0]["hint"])
         self.assertEqual(report["counts"]["new"], 0)
 
+    @unittest.skipUnless(os.name == "nt", "Windows DOS aliases")
+    def test_repository_project_resolves_a_real_dos_short_name(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            full = directory / "Runner Administrator"
+            full.mkdir()
+            git(full, "init", "-b", "main")
+            try:
+                alias = subprocess.run(["fsutil.exe", "file", "setshortname", str(full), "RUNNER~1"],
+                                       capture_output=True, check=False)
+            except FileNotFoundError:
+                self.skipTest("fsutil is not installed")
+            if alias.returncode:
+                self.skipTest("The filesystem or current permissions prevent assigning a DOS alias")
+            project = directory / "RUNNER~1" / "removed"
+            self.assertFalse(project.exists())
+            root, relative = repository_project(project)
+            self.assertEqual(root, full.resolve())
+            self.assertEqual(relative, PurePosixPath("removed"))
+
     def test_merge_and_restoration(self):
         self.assertEqual(git(self.root, "rev-parse", self.failed_commit + "^1"), self.base)
         self.assertEqual(git(self.root, "diff", "--name-only", self.base, self.failed_commit, "--",

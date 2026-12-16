@@ -1,4 +1,4 @@
-# Fixture Doctor v0.52.0
+# Fixture Doctor v0.53.0
 
-- Split independent Godot projects into deterministic CI shards.
-- Validate and combine the reports into the same result as one full check-all run.
+- Document CLI compatibility and a complete pilot path from clean installation to export.
+- Provide reproducible PR, export failure and independent repository onboarding demos.

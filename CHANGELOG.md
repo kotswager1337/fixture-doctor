@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.53.0
+
+- Document CLI compatibility and a complete pilot path from clean installation to export.
+- Provide reproducible PR, export failure and independent repository onboarding demos.
+
 ## 0.52.0
 
 - Split independent Godot projects into deterministic CI shards.

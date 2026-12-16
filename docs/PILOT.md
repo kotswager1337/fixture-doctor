@@ -1,0 +1,35 @@
+# Pilot and public interfaces
+
+## Install
+
+Create a fresh Python 3.12 virtual environment, then install the wheel via python -m pip install --no-deps <wheel>. Run fixture-doctor --version and fixture-doctor check ./examples/pass --format github from extracted sources. Git is required for PR and clone tests, Git LFS for clone tests, and Godot 4 with the matching template for a runnable export. The optional web extra also needs Chromium.
+
+## Three reproducible demos
+
+Run these commands from extracted v0.53.0 sources with the wheel installed:
+
+```text
+python examples/pilot_demo.py pr --reports evidence-pr
+python examples/pilot_demo.py export --godot PATH_TO_GODOT_EDITOR --reports evidence-export
+python examples/pilot_demo.py onboarding --reports evidence-onboarding
+```
+
+- PR: a test merge removes a resource used by the unchanged hospital scene. The report retains the base and test merge IDs and the impact chain. A repaired commit passes.
+- Export: run the game directly in Godot, then create a good Windows Desktop export and one whose preset excludes runtime.json. The good export prints the readiness line. The broken export exits before it can become ready. Use the matching Windows Desktop debug template.
+- Onboarding: initialize an independent synthetic repository locally, generate its config and workflow diff, check that Git can apply the diff and run the first PR control against two known commits.
+
+The demos use synthetic projects and run locally. Use an opt-in pilot only after agreement with an independent maintainer.
+
+## Commands and report compatibility
+
+| Commands | Public contract |
+| --- | --- |
+| check, review-pr, verify-clone | JSON schema 4 for each command; later additive fields include certainty and finding_id. |
+| baseline, explain, check-all, dependents, compare-local | Explicit baseline/config and static data-only scans. Baseline JSON keeps schema 1. |
+| check-export, build-export, inspect-pack, compare-packs | Static preset hints, trusted export and ZIP file/hash comparisons. |
+| test-desktop, test-web | Trusted startup probes with explicit readiness. |
+| ci-profile, matrix-report, merge-shards | Stage, job and shard results; incomplete aggregation returns 2. |
+| sarif, html-report | Offline conversion of saved static reports. SARIF emits revision 2.1.0; HTML escapes repository data. |
+| verify-artifact, init-ci, suggest-fixes, apply-fix | Verify bytes and metadata, preview workflow/config and deterministically apply one approved source edit. |
+
+Use fixture-doctor COMMAND --help for exact options. Commands generally return 0 for completion, 1 for a finding/failure, and 2 for invalid or incomplete analysis. Commands that build or run trusted code mark the completed stages. Preview commands can succeed when a report contains a negative finding. Compare report schema_version per command and tolerate extra fields. Existing configuration and baseline formats remain readable; optional features require explicit arguments. 

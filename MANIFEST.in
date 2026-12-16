@@ -13,3 +13,4 @@ include examples/public_corpus.json examples/run_public_corpus.py
 include examples/engine_matrix.py
 recursive-include examples/export_demo *.gd *.json *.cfg
 include examples/incremental_benchmark.py
+include examples/pilot_demo.py

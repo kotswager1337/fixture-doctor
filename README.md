@@ -295,3 +295,5 @@ Run fixture-doctor check ./game --cache local-cache.json to reuse parsed declara
 - [Incremental scan timings and methodology](docs/INCREMENTAL.md)
 
 Split check-all ./repo --format json across --shard 1/2 and --shard 2/2 on the same commit and config. Merge the resulting JSON files with fixture-doctor merge-shards one.json two.json. The combined report matches the ordinary JSON check-all result. Missing, invalid and repeated reports return 2.
+
+See [Pilot and public interfaces](docs/PILOT.md) for a clean install, report compatibility and the three acceptance demos.

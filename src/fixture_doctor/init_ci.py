@@ -42,8 +42,9 @@ def run_cli(args):
         print("# Proposed fixture-doctor.toml", file=sys.stderr)
         print(config, file=sys.stderr, end="")
         origin = "a/" + WORKFLOW if current.is_file() else "/dev/null"
-        print("".join(difflib.unified_diff(old.splitlines(keepends=True),
-                                         template.splitlines(keepends=True), origin, "b/" + WORKFLOW)), end="")
+        patch = "".join(difflib.unified_diff(old.splitlines(keepends=True),
+                                         template.splitlines(keepends=True), origin, "b/" + WORKFLOW))
+        sys.stdout.buffer.write(patch.encode("utf-8"))
     except (OSError, ValueError) as error:
         print(f"INIT_ERROR  {error}", file=sys.stderr)
         return 2
