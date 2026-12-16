@@ -1,0 +1,70 @@
+import hashlib
+import json
+import re
+import stat
+import sys
+import zipfile
+from pathlib import Path, PurePosixPath
+
+
+REMAP = re.compile(r'^path(?:\.[a-zA-Z0-9_]+)?\s*=\s*"res://([^"\\]+)"\s*$')
+
+
+def zip_path(name):
+    parts = name.split("/")
+    return bool(name and "\\" not in name and ":" not in name and all(
+        part not in {"", ".", ".."} for part in parts
+    ))
+
+
+def inventory(path):
+    files = {}
+    mapping = {}
+    with zipfile.ZipFile(path) as archive:
+        for info in archive.infolist():
+            if info.is_dir():
+                continue
+            name = info.filename
+            if not zip_path(name) or name in files or stat.S_ISLNK(info.external_attr >> 16):
+                raise ValueError(f"Unsupported, repeated or redirected archive member {name!r}.")
+            with archive.open(info) as file:
+                fingerprint = hashlib.file_digest(file, "sha256").hexdigest()
+            files[name] = {"path": name, "size": info.file_size, "sha256": fingerprint}
+            if name.endswith((".import", ".remap")) and info.file_size <= 65536:
+                with archive.open(info) as file:
+                    lines = file.read().decode("utf-8-sig", errors="replace").splitlines()
+                section = None
+                for line in lines:
+                    value = line.strip()
+                    if value.startswith("["):
+                        section = value
+                    if section == "[remap]" and (match := REMAP.fullmatch(value)):
+                        target = match[1]
+                        mapping.setdefault(name, set()).add(target)
+    mappings = []
+    for sidecar, targets in sorted(mapping.items()):
+        source = str(PurePosixPath(sidecar).with_suffix(""))
+        for target in sorted(targets):
+            mappings.append({"source": source, "artifact_path": target,
+                             "status": "confirmed" if target in files else "unverified"})
+    confirmed = {item["artifact_path"] for item in mappings if item["status"] == "confirmed"}
+    unknown = sorted(name for name in files if name.startswith(".godot/") and name not in confirmed)
+    return {"schema_version": 1, "format": "zip", "files": [files[name] for name in sorted(files)],
+            "mappings": mappings, "unknown_mappings": unknown}
+
+
+def add_command(commands):
+    parser = commands.add_parser("inspect-pack", help="Inventory a ZIP resource package without extracting files")
+    parser.add_argument("archive", type=Path)
+
+
+def run_cli(args):
+    try:
+        if args.archive.suffix.lower() != ".zip":
+            raise ValueError("This inspector supports ZIP resource packages.")
+        report = inventory(args.archive)
+    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
+        print(f"PACK_ERROR  {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, ensure_ascii=True, indent=2))
+    return 0

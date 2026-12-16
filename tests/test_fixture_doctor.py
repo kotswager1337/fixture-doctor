@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 from fixture_doctor import __version__
@@ -309,6 +310,18 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(checked.returncode, 2, checked.stderr)
         self.assertEqual(json.loads(checked.stdout)["reason"], "choose_new_destination")
         self.assertEqual(target.read_bytes(), b"preserve bytes")
+
+    def test_zip_inventory_confirms_remap_and_preserves_unknowns(self):
+        pack = self.root / "sample.zip"
+        with zipfile.ZipFile(pack, "w") as archive:
+            archive.writestr("asset.svg.import", '[remap]\npath="res://.godot/item.ctex"')
+            archive.writestr(".godot/item.ctex", b"asset")
+            archive.writestr(".godot/unknown.bin", b"unknown")
+        command = self.cli("inspect-pack", pack)
+        self.assertEqual(command.returncode, 0, command.stderr)
+        report = json.loads(command.stdout)
+        self.assertEqual(report["mappings"][0]["status"], "confirmed")
+        self.assertEqual(report["unknown_mappings"], [".godot/unknown.bin"])
 
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")

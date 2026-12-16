@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.0
+
+- Inventory ZIP export packages and hash each member.
+- Confirm source mappings from Godot sidecars when the target is present.
+
 ## 0.39.0
 
 - Export a trusted project with a selected preset from a temporary copy.

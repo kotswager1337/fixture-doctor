@@ -268,3 +268,5 @@ Static GDScript checking also supports FileAccess.get_file_as_string, FileAccess
 ## Export a trusted project
 
 Use fixture-doctor build-export ./examples/export_demo --preset Desktop --godot <editor> --output godot-pack.zip --trusted. This uses a fresh temporary copy, imports resources and exports a Godot pack. Use --mode debug --entry game.exe for a complete desktop debug export or --entry index.html for the Web preset. Debug export writes a new bundle directory. The trusted editor's matching templates are needed for executable exports. JSON distinguishes project/preset errors, missing templates, engine failures and timeouts. See the [Godot command-line documentation](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html).
+
+Run fixture-doctor inspect-pack godot-pack.zip to list members, sizes and SHA-256 digests without extracting the ZIP. A mapping is confirmed only when a Godot sidecar names a target in that same ZIP. Unknown remaps are included for inspection. PCK and executable bundles are outside this ZIP inspector.
