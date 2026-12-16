@@ -246,3 +246,7 @@ See [Public Godot regression corpus](docs/PUBLIC_CORPUS.md) for a reproducible s
 Finding records now include the additive certainty field. Confirmed findings have static evidence. Unverified findings name the limitation or scan error, such as a dynamic resource path or a Git submodule selected through an unavailable Git pointer. Potential export exclusions report suspected. The existing severity and exit codes retain their meanings.
 
 Finding JSON includes a stable finding_id. Its input is the finding code, source path, reference and declaration type. It ignores line number. Repeated indistinguishable findings share an identifier but keep distinct locations and multiplicity. Baseline files still use their original schema and comparison identity.
+
+## Configure check rules
+
+Pass --rules rules.toml to check. A [rules] table maps codes to error, warning or off. Each [[exceptions]] item supplies rule, path (case-sensitive project-relative glob) and reason. A matching exception sets the effective level to off. Original findings remain in JSON alongside rule_decisions. Parser and I/O errors remain blocking. Use fixture-doctor explain MISSING_RESOURCE scenes/demo.tscn --rules rules.toml to see the applied rule and exceptions.

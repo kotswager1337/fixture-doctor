@@ -1,4 +1,4 @@
-# Fixture Doctor v0.31.0
+# Fixture Doctor v0.32.0
 
-- Provide stable finding identifiers that survive line shifts.
-- Keep duplicate occurrences and retain baseline and PR comparison behavior.
+- Configure static check levels and documented project-relative exceptions.
+- Explain the effective setting for a rule and source path.

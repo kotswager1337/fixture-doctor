@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.0
+
+- Configure static check levels and documented project-relative exceptions.
+- Explain the effective setting for a rule and source path.
+
 ## 0.31.0
 
 - Provide stable finding identifiers that survive line shifts.

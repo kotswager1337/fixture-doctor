@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, baseline, clone, export, fixes, graph, local, projects, review
+from . import __version__, baseline, clone, export, fixes, graph, local, projects, review, rules
 from .scan import SCOPE, scan
 
 
@@ -40,10 +40,13 @@ def escape_annotation(value, *, property_value=False):
     return value
 
 
-def print_annotations(result, root, status, counts, limit=None):
+def print_annotations(result, root, status, counts, limit=None, policy=None):
     workspace = Path(os.path.abspath(os.environ.get("GITHUB_WORKSPACE") or os.getcwd()))
-    for item in result.findings[:limit]:
-        level = "notice" if item.severity == "scope" else "error"
+    for index, item in enumerate(result.findings[:limit]):
+        effective = policy[index]["effective_level"] if policy is not None and index in policy else None
+        level = {"off": "notice", "warning": "warning"}.get(
+            effective, "notice" if item.severity == "scope" else "error"
+        )
         source = root / item.source
         fields = f"title={item.code}"
         message = item.hint
@@ -69,6 +72,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="Scan a Godot project directory")
     check.add_argument("project", type=Path)
+    check.add_argument("--rules", type=Path, help="Apply a TOML rule configuration")
     check.add_argument("--baseline", type=Path, help="Allow known problems from this file")
     check.add_argument("--report", type=Path, help="Write a JSON report to a new file")
     check.add_argument("--format", choices=("text", "json", "github"), default="text",
@@ -86,6 +90,7 @@ def main(argv=None):
     export.add_command(commands)
     fixes.add_command(commands)
     review.add_command(commands)
+    rules.add_command(commands)
     args = parser.parse_args(argv)
     if args.command == "verify-clone":
         return clone.run_cli(args)
@@ -101,6 +106,8 @@ def main(argv=None):
         return baseline.run_cli(args, scan)
     if args.command == "dependents":
         return graph.run_cli(args, scan)
+    if args.command == "explain":
+        return rules.run_cli(args)
     if args.command == "review-pr":
         return review.run_cli(args, escape_annotation)
 
@@ -122,6 +129,23 @@ def main(argv=None):
             return 2
         if exit_code != 2:
             exit_code = int(bool(comparison["new"]))
+    policy = None
+    if args.rules is not None:
+        try:
+            config = rules.load(args.rules)
+        except (OSError, ValueError) as error:
+            print(f"RULES_ERROR  {error}", file=sys.stderr)
+            return 2
+        policy = {
+            index: rules.explain(config, item.code, item.source)
+            for index, item in enumerate(result.findings) if item.severity == "problem"
+        }
+        active = {index for index, entry in policy.items() if entry["effective_level"] == "error"}
+        if comparison is not None:
+            active.intersection_update(entry["finding_index"] for entry in comparison["entries"]
+                                       if entry["status"] == "new")
+        if exit_code != 2:
+            exit_code = int(bool(active))
     if args.fail_on_scope and exit_code == 0 and any(item.severity == "scope" for item in result.findings):
         exit_code = 1
     status = {0: "PASS", 1: "FAIL", 2: "ERROR"}[exit_code]
@@ -144,12 +168,14 @@ def main(argv=None):
         }
         if comparison is not None:
             report["baseline"] = comparison
+        if policy is not None:
+            report["rule_decisions"] = [{"finding_index": index, **entry} for index, entry in policy.items()]
     if args.group_by_code:
         report["finding_codes"] = dict(sorted(Counter(item.code for item in result.findings).items()))
     if args.format == "json":
         print(json.dumps(report, ensure_ascii=True, indent=2))
     elif args.format == "github":
-        print_annotations(result, root, status, counts, args.annotations_limit)
+        print_annotations(result, root, status, counts, args.annotations_limit, policy)
     elif args.summary_only:
         print_summary(status, counts)
     else:

@@ -219,6 +219,21 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual([item.line for item in findings], [2, 3])
         self.assertEqual([item.finding_id for item in findings], [original.finding_id] * 2)
 
+    def test_rule_exception_explains_scope_and_invalid_level(self):
+        self.write("scene.tscn", resource("res://missing.svg"))
+        path = self.write("rules.toml", '\n'.join([
+            "[rules]", 'MISSING_RESOURCE = "error"', "[[exceptions]]",
+            'rule = "MISSING_RESOURCE"', 'path = "scene.tscn"', 'reason = "Optional demo asset"',
+        ]))
+        checked = self.cli("check", self.root, "--rules", path, "--format", "json")
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        decision, = json.loads(checked.stdout)["rule_decisions"]
+        self.assertEqual(decision["effective_level"], "off")
+        explanation = self.cli("explain", "MISSING_RESOURCE", "scene.tscn", "--rules", path)
+        self.assertEqual(json.loads(explanation.stdout)["exceptions"][0]["reason"], "Optional demo asset")
+        self.write("rules.toml", '[rules]\nMISSING_RESOURCE = "invalid"')
+        self.assertEqual(self.cli("check", self.root, "--rules", path).returncode, 2)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [
