@@ -60,7 +60,7 @@ def create_demo(directory, project_dir="."):
 def main():
     parser = argparse.ArgumentParser(description="Run the synthetic fresh-clone demo with local Git and Godot.")
     parser.add_argument("case", choices=("missing", "tracked"))
-    parser.add_argument("--godot", default="godot")
+    parser.add_argument("--godot", help="Opt into Godot import and startup with this editor")
     parser.add_argument("--report", type=Path)
     options = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="fixture-doctor-demo-") as directory:
@@ -68,7 +68,9 @@ def main():
         root = argparse.ArgumentParser()
         add_command(root.add_subparsers())
         ref = missing if options.case == "missing" else tracked
-        arguments = ["verify-clone", Path(directory).as_uri(), "--ref", ref, "--godot", options.godot]
+        arguments = ["verify-clone", Path(directory).as_uri(), "--ref", ref]
+        if options.godot:
+            arguments.extend(("--godot", options.godot))
         if options.report is not None:
             arguments.extend(("--report", str(options.report)))
         return run_cli(root.parse_args(arguments), local_remote=Path(directory))

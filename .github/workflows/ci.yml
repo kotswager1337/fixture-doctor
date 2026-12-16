@@ -19,3 +19,5 @@ jobs:
         run: python -c "from pathlib import Path; import subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--no-deps', str(next(Path('dist').glob('fixture_doctor-*.whl')))])"
       - run: python -m unittest discover -s tests -v
       - run: fixture-doctor check "./examples/pass" --format github
+      - name: Run both installed-package demos
+        run: python examples/release_demos.py

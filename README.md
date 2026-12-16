@@ -11,6 +11,8 @@ It is intended for maintainers of demos, starter projects, and reproducible bug 
 
 ## Quick start
 
+See [First deployment](docs/FIRST_DEPLOYMENT.md) for a clean install, report compatibility and working negative demos.
+
 Run these commands from the Fixture Doctor repository root in an environment with Python 3.12.
 
 ```sh
@@ -122,7 +124,7 @@ Git resolves both refs to full commit IDs. Fixture Doctor reads committed paths 
 
 The review uses Git rename detection within the selected project. It accepts a uniquely matched identical source and can also accept a Git-detected edited rename when one removed and one added source remain. When source moves cannot be uniquely established, the report lists the affected paths and matches the remaining findings by path.
 
-JSON schema version 3 records both commit IDs, scope, counts, all three groups, out-of-scope findings, rename mappings and limitations. Use a new report filename on each run. Exit **0** means the comparison completed with no new problems, **1** means it completed with new problems, and **2** means it was incomplete or there was a configuration or reporting error. After an incomplete scan the JSON retains available observations and comparison groups are provisional. When one commit is unavailable it retains the other commit's observations without classifying them.
+JSON schema version 4 records both commit IDs, scope, counts, all three groups, out-of-scope findings, rename mappings and limitations. Use a new report filename on each run. Exit **0** means the comparison completed with no new problems, **1** means it completed with new problems, and **2** means it was incomplete or there was a configuration or reporting error. After an incomplete scan the JSON retains available observations and comparison groups are provisional. When one commit is unavailable it retains the other commit's observations without classifying them.
 
 ### Try the merge review locally
 

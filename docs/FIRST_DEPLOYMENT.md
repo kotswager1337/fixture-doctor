@@ -1,0 +1,20 @@
+# First deployment
+
+## Installation
+
+Use Python 3.12 or newer and Git. For fresh-clone verification, install Git LFS. In a new virtual environment, install the release wheel with `python -m pip install --no-deps <wheel>`. Run `fixture-doctor --version` and `fixture-doctor check ./examples/pass --format github` from the extracted sources for a smoke test.
+
+For Windows, the venv interpreter is `.venv/Scripts/python.exe`. For Linux, use `.venv/bin/python`. Activate the venv before using console commands or specify the console executable and interpreter explicitly.
+
+## Two complete demos
+
+Run `python examples/release_demos.py --reports demo-reports` from the extracted sources. The demo harness validates the expected exit codes and required diagnostics. It runs both cases against local, synthetic Git repositories created for the demonstration. The reports directory must be new.
+
+- Fresh clone: the author had assets/player.svg, but a .gitignore rule kept it out of the selected commit. The clone report identifies the missing texture in main.tscn and records the resource-stage failure. No Godot execution is requested.
+- Pull request: the test merge removes a texture while scenes/hospital.tscn is unchanged. The PR report contains the base and test merge IDs, one NEW finding, the EXISTING finding, and an impact chain naming the unchanged scene.
+
+## Use it in your repository
+
+Start with `fixture-doctor check ./game`. If you need a baseline for existing findings, explicitly generate and review it before committing. Then follow [Install the PR check](GITHUB_ACTIONS.md) and open a test PR before requiring the check.
+
+Report consumers should check schema_version for each command. In this release, check, verify-clone and review-pr use schema 4, with command-specific fields. The new commands use schema 1. Scan results use exit codes 0 (pass), 1 (finding) and 2 (incomplete analysis or invalid invocation). The built-in help lists each command's arguments.
