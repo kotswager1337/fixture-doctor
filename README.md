@@ -286,3 +286,5 @@ Run fixture-doctor matrix-report expected.json to summarize explicit CI matrix j
 Run fixture-doctor verify-artifact game.zip artifact.json --version 1.0.0. The JSON metadata supplies sha256, version and optionally commit. The verifier compares the exact artifact hash and any supported embedded version (wheel metadata or a ZIP fixture-release.json). A matching commit claim is metadata only. It does not prove which commit produced the bytes.
 
 In a separate Godot repo, run fixture-doctor init-ci . --project game --tool-commit FULL_SHA. The tool shows a proposed workflow patch and TOML configuration. It only creates a new fixture-doctor.toml when --write-config is supplied. Inspect the patch and follow docs/GITHUB_ACTIONS.md. To reproduce locally, use fixture-doctor ci-profile pr ./game --base BASE --head MERGE before installing the required check.
+
+Run fixture-doctor html-report review.json --output review.html, then open the file offline. The page shows finding groups and affected scene paths with a local text filter. Repo-provided text is escaped and the page loads no assets from the network.

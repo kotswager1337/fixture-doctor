@@ -402,6 +402,20 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(self.cli(*query, "--write-config").returncode, 2)
         self.assertEqual(config.read_text(), 'projects = ["."]\n')
 
+    def test_html_report_escapes_repository_text(self):
+        path = self.write("review.json", json.dumps({
+            "new": [{"source": "<img src=x>", "code": "TEST", "line": 2}],
+            "existing": [], "resolved": [],
+            "impact": [{"resource": "texture.svg", "scenes": [[{"source": "scene.tscn", "line": 6}]]}],
+        }))
+        output = self.root / "report.html"
+        rendered = self.cli("html-report", path, "--output", output)
+        self.assertEqual(rendered.returncode, 0, rendered.stderr)
+        html = output.read_text(encoding="utf-8")
+        self.assertIn("&lt;img", html)
+        self.assertNotIn("<img", html)
+        self.assertIn("scene.tscn:6", html)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

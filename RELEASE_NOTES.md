@@ -1,4 +1,4 @@
-# Fixture Doctor v0.48.0
+# Fixture Doctor v0.49.0
 
-- Generate a rollout configuration and show the proposed workflow diff.
-- Preserve existing configuration and workflow files.
+- Render offline HTML reports with grouped findings and dependency paths.
+- Escape untrusted source data before display.

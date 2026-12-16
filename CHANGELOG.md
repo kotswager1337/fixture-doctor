@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.0
+
+- Render offline HTML reports with grouped findings and dependency paths.
+- Escape untrusted source data before display.
+
 ## 0.48.0
 
 - Generate a rollout configuration and show the proposed workflow diff.

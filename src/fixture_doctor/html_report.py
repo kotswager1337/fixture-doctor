@@ -1,0 +1,93 @@
+import html
+import json
+import sys
+from pathlib import Path
+
+
+STYLE = """
+:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}
+body{margin:0 auto;padding:2rem 1rem 5rem;max-width:70rem}
+h1,h2{line-height:1.15} label{display:block;font-weight:600}
+input{box-sizing:border-box;width:min(34rem,100%);padding:.6rem;margin:.5rem 0 1rem}
+article{border:1px solid GrayText;border-radius:.75rem;padding:.8rem;margin:.5rem 0}
+code{overflow-wrap:anywhere} .muted{color:GrayText} [hidden]{display:none}
+"""
+SCRIPT = """
+const control = document.querySelector('#search');
+control.addEventListener('input', () => {
+    const query = control.value.toLowerCase();
+    let shown = 0;
+    for (const card of document.querySelectorAll('article')) {
+        card.hidden = !card.textContent.toLowerCase().includes(query);
+        if (!card.hidden) shown++;
+    }
+    for (const group of document.querySelectorAll('section')) {
+        group.hidden = !group.querySelector('article:not([hidden])');
+    }
+    document.querySelector('#shown').textContent = shown + ' visible items';
+});
+"""
+
+
+def escape(value):
+    return html.escape(str(value), quote=True)
+
+
+def finding_card(item):
+    return (f'<article><strong>{escape(item.get("code", "Finding"))}</strong> '
+            f'<code>{escape(item.get("source", ""))}:{escape(item.get("line", ""))}</code>'
+            f'<div><code>{escape(item.get("reference", ""))}</code></div>'
+            f'<p class="muted">{escape(item.get("hint", ""))}</p></article>')
+
+
+def render(report):
+    if not isinstance(report, dict):
+        raise ValueError("Expected a Fixture Doctor report.")
+    groups = []
+    if "new" in report and "existing" in report:
+        groups.extend([(label, [finding_card(item) for item in report.get(label.lower(), [])])
+                       for label in ("New", "Existing", "Resolved")])
+    elif isinstance(report.get("findings"), list):
+        types = {}
+        for item in report["findings"]:
+            types.setdefault(item.get("certainty", item.get("severity", "Findings")), []).append(finding_card(item))
+        groups.extend(sorted(types.items()))
+    else:
+        raise ValueError("Expected a check or review-pr report.")
+    impact_cards = []
+    for item in report.get("impact", []):
+        target = item["resource"]
+        for chain in item["scenes"]:
+            path = " → ".join([f"{edge['source']}:{edge['line']}" for edge in chain] + [target])
+            impact_cards.append(f"<article><code>{escape(path)}</code></article>")
+    if impact_cards:
+        groups.append(("Affected scenes", impact_cards))
+    groups_html = "".join(f"<section><h2>{escape(label)}</h2>{''.join(cards)}</section>"
+                          for label, cards in groups if cards)
+    total = sum(len(cards) for _, cards in groups)
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Fixture Doctor report</title><style>{STYLE}</style></head>
+<body><main><h1>Fixture Doctor report</h1>
+<p class="muted">{escape(report.get("status", ""))}</p>
+<label for="search">Filter findings and dependency paths</label><input id="search" type="search">
+<p id="shown" aria-live="polite">{total} visible items</p>{groups_html}</main><script>{SCRIPT}</script></body></html>
+"""
+
+
+def add_command(commands):
+    parser = commands.add_parser("html-report", help="Render a check or PR report as an offline HTML file")
+    parser.add_argument("input", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+
+
+def run_cli(args):
+    try:
+        page = render(json.loads(args.input.read_text(encoding="utf-8-sig")))
+        with args.output.open("x", encoding="utf-8", newline="\n") as file:
+            file.write(page)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        print(f"HTML_ERROR  {error}", file=sys.stderr)
+        return 2
+    return 0
