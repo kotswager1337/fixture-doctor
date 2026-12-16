@@ -103,6 +103,20 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(git(self.root, "diff", "--name-only", base, head, "--",
                              "examples/platformer/main.tscn"), "")
 
+    def test_review_from_fetched_objects_without_worktree_checkout(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            git(data, "init")
+            git(data, "fetch", "--no-tags", "--depth=2", self.root.resolve().as_uri(), self.failed_commit)
+            project = data / "examples/platformer"
+            self.assertFalse(project.exists())
+            result = review(project, self.base, self.failed_commit)
+            self.assertTrue(result["complete"], result)
+            self.assertEqual((result["base_commit"], result["head_commit"]),
+                             (self.base, self.failed_commit))
+            self.assertEqual(result["counts"]["new"], 1)
+            self.assertFalse(project.exists())
+
     def test_merge_and_restoration(self):
         self.assertEqual(git(self.root, "rev-parse", self.failed_commit + "^1"), self.base)
         self.assertEqual(git(self.root, "diff", "--name-only", self.base, self.failed_commit, "--",
@@ -232,6 +246,6 @@ class ReviewTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/review-pr.yml").read_text()
         for snippet in ("on: pull_request", "contents: read", "vars.FIXTURE_DOCTOR_COMMIT",
                         "BASE_SHA: ${{ github.event.pull_request.base.sha }}", "MERGE_SHA: ${{ github.sha }}",
-                        "fetch-depth: 0", "if: always()", "actions/upload-artifact",
+                        "--depth=2", "PR_HEAD_SHA", "if: always()", "actions/upload-artifact",
                         '--base "$BASE_SHA" --head "$MERGE_SHA"'):
             self.assertIn(snippet, workflow)
