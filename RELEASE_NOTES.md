@@ -1,5 +1,5 @@
-# Fixture Doctor v0.23.0
+# Fixture Doctor v0.24.0
 
-- Show referenced worktree resources that are absent from a selected Git commit.
-- Identify ignored, untracked and index-only paths and report matching ignore rules.
-- Add a runnable ignored-texture example.
+- Check a documented subset of Godot export exclusion filters.
+- Report scene dependency chains affected by potential exclusions.
+- Identify unsupported rules and mark that no export was executed.

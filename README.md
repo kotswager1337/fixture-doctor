@@ -223,3 +223,9 @@ Clone verification now defaults to static mode. For trusted code, use `--run-god
 Run `fixture-doctor compare-local ./game --ref HEAD`. A regular resource can exist in the working project but fail after a clone if it is absent from the selected commit. The report distinguishes IGNORED, UNTRACKED and INDEX_ONLY paths and shows the matching Git ignore rule when available. Run `--format json` for line references and the exact commit ID.
 
 To reproduce the ignored texture case, run `python examples/compare_local_demo.py` with Fixture Doctor installed. The demo builds a temporary Git repository and exits 1 on the intended finding.
+
+## Static export configuration check
+
+Run `fixture-doctor check-export ./game --preset Linux --format json`. This checks `all_resources` presets and comma-separated `exclude_filter` values containing literal paths or simple `*` wildcards. The paths are relative to the project, optionally prefixed by `res://`. If a known rule matches a resource in a scene's static dependency chain, the result reports a potential conflict. Unsupported preset modes and patterns are identified separately.
+
+The report always marks export_executed as false. To verify an actual export, run Godot with the intended preset and its matching templates and inspect the resulting package. See [Godot's export documentation](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html).

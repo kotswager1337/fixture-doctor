@@ -158,6 +158,32 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(checked.returncode, 0, checked.stdout)
         self.assertEqual(len(json.loads(checked.stdout)["projects"]), 1)
 
+    def test_export_detects_static_conflict_and_unsupported_preset(self):
+        self.write("main.tscn", resource("res://level.tscn"))
+        self.write("level.tscn", resource("res://assets/player.png"))
+        self.write("assets/player.png", b"")
+        self.write("export_presets.cfg", "\n".join([
+            "[preset.0]",
+            'name="Linux"',
+            'export_filter="all_resources"',
+            'exclude_filter="debug/*, assets/*.png" ; ignored text',
+            "[preset.0.options]",
+            'application/name="Not a preset"',
+            "[preset.1]",
+            'name="Selected"',
+            'export_filter="scenes"',
+        ]))
+        checked = self.cli("check-export", self.root, "--format", "json")
+        self.assertEqual(checked.returncode, 1, checked.stdout)
+        result = json.loads(checked.stdout)
+        conflict, = result["potential_conflicts"]
+        self.assertEqual((conflict["preset"], conflict["line"], conflict["target"]),
+                         ("Linux", 4, "assets/player.png"))
+        self.assertFalse(result["export_executed"])
+        self.assertEqual(result["untested"][0]["preset"], "Selected")
+        unchecked = self.cli("check-export", self.root, "--preset", "Selected")
+        self.assertEqual(unchecked.returncode, 2, unchecked.stdout)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [
