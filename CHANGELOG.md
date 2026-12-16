@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.45.0
+
+- Export check and PR findings as SARIF 2.1.0.
+- Include stable fingerprints and GitHub import instructions.
+- Recognize missing export templates when the Godot editor localizes its diagnostics.
+
 ## 0.44.0
 
 - Add a static PR profile and an opt-in trusted release profile.

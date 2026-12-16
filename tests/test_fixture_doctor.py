@@ -350,6 +350,17 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual((report["added"], report["removed"], report["changed"]), (["added"], ["gone"], ["changed"]))
         self.assertTrue(report["limit_exceeded"])
 
+    def test_sarif_includes_relative_encoded_paths_and_fingerprints(self):
+        self.write("with space.tscn", resource("res://missing.svg"))
+        result = self.cli("check", self.root, "--format", "json")
+        report = self.write("input.json", result.stdout)
+        converted = self.cli("sarif", report)
+        self.assertEqual(converted.returncode, 0, converted.stderr)
+        sarif = json.loads(converted.stdout)
+        finding, = sarif["runs"][0]["results"]
+        self.assertEqual(finding["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], "with%20space.tscn")
+        self.assertEqual(len(finding["partialFingerprints"]["fixtureDoctorFinding/v1"]), 64)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

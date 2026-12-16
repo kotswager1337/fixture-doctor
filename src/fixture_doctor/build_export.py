@@ -68,9 +68,11 @@ def run_export(args):
             result["engine_exit_code"] = process.returncode
             if process.returncode or diagnostics or not built.is_file():
                 lower = combined.casefold()
-                missing_template = "template" in lower and any(term in lower for term in (
+                # Godot's localized editor can omit English wording.
+                expected_template_path = "/export_templates/" in lower.replace("\\", "/")
+                missing_template = expected_template_path or ("template" in lower and any(term in lower for term in (
                     "not found", "no export template", "missing template", "template not installed", "no templates"
-                ))
+                )))
                 return {**result, "reason": "missing_template" if missing_template else "project_or_preset_error",
                         "diagnostics": diagnostics or combined.splitlines()[-30:], "status": "FAIL", "exit_code": 1}
             if args.mode == "pack":

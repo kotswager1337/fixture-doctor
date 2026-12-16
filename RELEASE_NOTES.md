@@ -1,4 +1,5 @@
-# Fixture Doctor v0.44.0
+# Fixture Doctor v0.45.0
 
-- Add a static PR profile and an opt-in trusted release profile.
-- Report selected, executed and skipped stages with their individual results.
+- Export check and PR findings as SARIF 2.1.0.
+- Include stable fingerprints and GitHub import instructions.
+- Recognize missing export templates when the Godot editor localizes its diagnostics.
