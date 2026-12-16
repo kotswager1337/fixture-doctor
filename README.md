@@ -37,7 +37,7 @@ MACHINE_PATH  project.godot:6
 FAIL  2 files scanned, 4 references checked, 3 problems, 0 out of scope.
 ```
 
-The JSON report includes schema version 1, tool version, scan status, exit code, counts, scope, and findings. The destination must be a new file. Missing parent directories are created on request. The report deliberately shows values from source files, which may contain local usernames or paths. Review these values before sharing a report.
+The JSON report includes schema version 2, tool version, scan status, exit code, counts, scope, and findings. The destination must be a new file. Missing parent directories are created on request. The report deliberately shows values from source files, which may contain local usernames or paths. Review these values before sharing a report.
 
 Use `fixture-doctor check "./examples/pass" --format json` to print the same report schema to standard output. The CLI keeps the scan exit codes in JSON mode. If an optional report file cannot be written, the process exits with 2 and explains the write error on standard error. The JSON still contains the scan result.
 
@@ -72,7 +72,7 @@ fixture-doctor verify-clone https://github.com/OWNER/REPO.git --ref v0.1.0
 fixture-doctor verify-clone https://github.com/OWNER/REPO.git --ref main --project-dir examples/platformer --godot godot --report artifacts/clone-report.json
 ```
 
-Use a branch, a tag or a full commit SHA. Use `refs/heads/NAME` or `refs/tags/NAME` to disambiguate a shared name. Omit `--ref` to verify the remote default branch. The report records the resolved commit, even when a branch or tag is supplied. The project directory defaults to the root and must stay within the clone. The optional JSON report uses schema version 1 and requires a new destination. It contains each stage's status and diagnostics, the requested ref, resolved commit, project directory, and detected Godot version when available.
+Use a branch, a tag or a full commit SHA. Use `refs/heads/NAME` or `refs/tags/NAME` to disambiguate a shared name. Omit `--ref` to verify the remote default branch. The report records the resolved commit, even when a branch or tag is supplied. The project directory defaults to the root and must stay within the clone. The optional JSON report uses schema version 2 and requires a new destination. It contains each stage's status and diagnostics, the requested ref, resolved commit, project directory, and detected Godot version when available.
 
 **Only run this command on trusted commits and dependencies.** Both import and runtime can execute project code, including editor plugins, scripts and native extensions. In CI, use an isolated runner or container without secrets or credentials. Git fetches over HTTPS without credential helpers or prompts. Submodule remotes must be reachable over HTTPS.
 
@@ -122,7 +122,7 @@ Git resolves both refs to full commit IDs. Fixture Doctor reads committed paths 
 
 The review uses Git rename detection within the selected project. It accepts a uniquely matched identical source and can also accept a Git-detected edited rename when one removed and one added source remain. When source moves cannot be uniquely established, the report lists the affected paths and matches the remaining findings by path.
 
-JSON schema version 1 records both commit IDs, scope, counts, all three groups, out-of-scope findings, rename mappings and limitations. Use a new report filename on each run. Exit **0** means the comparison completed with no new problems, **1** means it completed with new problems, and **2** means it was incomplete or there was a configuration or reporting error. After an incomplete scan the JSON retains available observations and comparison groups are provisional. When one commit is unavailable it retains the other commit's observations without classifying them.
+JSON schema version 2 records both commit IDs, scope, counts, all three groups, out-of-scope findings, rename mappings and limitations. Use a new report filename on each run. Exit **0** means the comparison completed with no new problems, **1** means it completed with new problems, and **2** means it was incomplete or there was a configuration or reporting error. After an incomplete scan the JSON retains available observations and comparison groups are provisional. When one commit is unavailable it retains the other commit's observations without classifying them.
 
 ### Try the merge review locally
 
@@ -185,3 +185,7 @@ See the [contribution guide](CONTRIBUTING.md), [bug report form](.github/ISSUE_T
 ## Windows starter
 
 Open START.cmd from this folder. See [local verification](RELEASE_NOTES.md) for what was exercised.
+
+## Report schema 2
+
+Check, clone and PR reports retain existing fields and add a nullable `reference_type` to scan findings. Accept schema 2 to read this field. `PARSE_ERROR` identifies an unchecked declaration and preserves the incomplete exit code 2.

@@ -15,6 +15,8 @@ def print_text(result, status, counts):
         print(f"{item.code}  {item.source}:{item.line}")
         if item.reference:
             print(f"  Reference: {item.reference}")
+        if item.reference_type:
+            print(f"  Type:      {item.reference_type}")
         if item.found:
             print(f"  Found:     {item.found}")
         print(f"  Hint:      {item.hint}")
@@ -101,7 +103,7 @@ def main(argv=None):
     }
     if args.format == "json" or args.report is not None:
         report = {
-            "schema_version": 1,
+            "schema_version": 2,
             "tool_version": __version__,
             "status": status,
             "exit_code": exit_code,

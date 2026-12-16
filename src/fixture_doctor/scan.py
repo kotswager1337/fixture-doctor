@@ -29,6 +29,7 @@ class Finding:
     hint: str
     severity: str
     found: str | None = None
+    reference_type: str | None = None
 
 
 @dataclass
@@ -76,17 +77,19 @@ def declarations(lines, settings):
                 if parts:
                     valid = (len(parts) == 3 and parts[0].isidentifier() and parts[1] == "="
                              and quoted(parts[2]) and bool(parts[2][1:-1].removeprefix("*")))
-                    yield number, parts[2][1:-1] if valid else line, valid, True
+                    yield number, parts[2][1:-1] if valid else line, valid, "project.autoload"
                 continue
             match = SETTING.match(line) if section == "application" else None
             if match:
                 parts = tokens(match[2])
                 if len(parts) == 1 and quoted(parts[0]):
-                    yield number, parts[0][1:-1], True, False
+                    yield number, parts[0][1:-1], True, f"project.{match[1]}"
                 else:
-                    yield number, line, False, False
-            elif section == "application" and re.match(r"^(run/main_scene|config/icon)(?![\w/])", line):
-                yield number, line, False, False
+                    yield number, line, False, f"project.{match[1]}"
+            elif section == "application":
+                key = re.match(r"^(run/main_scene|config/icon)(?![\w/])", line)
+                if key:
+                    yield number, line, False, f"project.{key[1]}"
             continue
 
         if not RESOURCE_HEADER.match(line):
@@ -102,9 +105,9 @@ def declarations(lines, settings):
                 break
             values[key] = value[1:-1]
         if valid and ("path" in values or values.get("uid", "").startswith("uid://")):
-            yield number, values.get("path", values.get("uid")), True, False
+            yield number, values.get("path", values.get("uid")), True, "ext_resource"
         else:
-            yield number, line, False, False
+            yield number, line, False, "ext_resource"
 
 
 def check_reference(root, raw, report):
@@ -185,9 +188,9 @@ def check_reference(root, raw, report):
 def scan(root):
     result = Scan()
 
-    def add(code, location, hint, severity="problem", line=1, reference="", found=None):
+    def add(code, location, hint, severity="problem", line=1, reference="", found=None, reference_type=None):
         source = location.relative_to(root).as_posix()
-        result.findings.append(Finding(code, source, line, reference, hint, severity, found))
+        result.findings.append(Finding(code, source, line, reference, hint, severity, found, reference_type))
 
     project = root / "project.godot"
     try:
@@ -219,13 +222,15 @@ def scan(root):
             add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
             return
         result.files_scanned += 1
-        for line, reference, valid, autoload in declarations(lines, source == project):
+        for line, reference, valid, reference_type in declarations(lines, source == project):
             def report(code, hint, severity="problem", found=None):
-                add(code, source, hint, severity, line, reference, found)
+                add(code, source, hint, severity, line, reference, found, reference_type)
 
             if not valid:
-                report("PARSE_ERROR", "Repair this resource declaration or setting.", "error")
-            elif check_reference(root, reference.removeprefix("*") if autoload else reference, report):
+                report("PARSE_ERROR", "Unchecked declaration. Supply a supported quoted Godot resource path.", "error")
+                continue
+            path = reference.removeprefix("*") if reference_type == "project.autoload" else reference
+            if check_reference(root, path, report):
                 result.references_checked += 1
 
     read(project)

@@ -1,6 +1,6 @@
-# Fixture Doctor v0.14.0
+# Fixture Doctor v0.15.0
 
-- Resolve the project and Git worktree root before comparing their filesystem paths.
-- Keep support for projects present in a reviewed commit and absent from the checkout.
-- Preserve exact path spelling when reading Git trees.
-- Restore two unittest error paths by renaming the commit fixture that shadowed TestCase.fail.
+- Show the source line and declaration type for checked references with findings.
+- Label malformed resource declarations as unchecked and preserve incomplete exit code 2.
+- Report schema 2 adds the nullable reference_type field to scan findings.
+- Cover Unicode, whitespace, inline comments and malformed headers across project.godot, scenes and resources.

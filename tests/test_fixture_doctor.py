@@ -71,6 +71,21 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(result.findings[0].reference, "*res://scripts/State.gd")
         self.assertEqual(result.findings[0].found, "res://scripts/state.gd")
 
+    def test_reference_type_with_unicode_and_unchecked_declarations(self):
+        self.write("project.godot", '[application] # comment\nconfig/icon="res://brak ą.svg"\n')
+        self.write("resource.tres", resource("res://nie ma; # ż.png") + " ; trailing comment")
+        self.write("scene.tscn", '; decoy\n[ext_resource path="res://unterminated]\n')
+        result = scan(self.root)
+        self.assertEqual(result.exit_code, 2)
+        self.assertEqual([(item.source, item.line, item.code, item.reference_type)
+                          for item in result.findings], [
+            ("project.godot", 2, "MISSING_RESOURCE", "project.config/icon"),
+            ("resource.tres", 1, "MISSING_RESOURCE", "ext_resource"),
+            ("scene.tscn", 2, "PARSE_ERROR", "ext_resource"),
+        ])
+        self.assertEqual(result.findings[1].reference, "res://nie ma; # ż.png")
+        self.assertIn("Unchecked declaration", result.findings[2].hint)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [
@@ -168,7 +183,7 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(run.returncode, 2, run.stderr)
         self.assertIn("ERROR", run.stdout)
         report = json.loads(report_path.read_text(encoding="utf-8"))
-        self.assertEqual(report["schema_version"], 1)
+        self.assertEqual(report["schema_version"], 2)
         self.assertEqual(report["exit_code"], 2)
         self.assertEqual(report["scope"]["engine"], "Godot 4")
         self.assertEqual(report["counts"], dict(files_scanned=3, references_checked=2,

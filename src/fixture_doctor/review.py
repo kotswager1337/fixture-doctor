@@ -112,7 +112,7 @@ def findings_by_group(base, head, renames, base_root):
 
 def review(project, base, head):
     report = {
-        "schema_version": 1, "tool_version": __version__, "project_dir": None,
+        "schema_version": 2, "tool_version": __version__, "project_dir": None,
         "base_commit": None, "head_commit": None, "requested_base": base, "requested_head": head,
         "scope": {
             **SCOPE,

@@ -291,7 +291,7 @@ def verify(args, *, local_remote=None):
     """Run the same pipeline for GitHub and for injected local remotes in tests."""
     stages = {name: {"status": "SKIPPED"} for name in STAGES}
     report = {
-        "schema_version": 1, "tool_version": __version__, "repository": args.repository,
+        "schema_version": 2, "tool_version": __version__, "repository": args.repository,
         "requested_ref": args.ref, "commit": None, "project_dir": args.project_dir,
         "godot_version": None, "startup_frame_limit": FRAMES, "stages": stages,
         "status": "ERROR", "exit_code": 2, "reason": None,
