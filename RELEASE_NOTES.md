@@ -1,4 +1,4 @@
-# Fixture Doctor v0.35.0
+# Fixture Doctor v0.36.0
 
-- Trace static shader includes from materials to missing files.
-- Ignore commented directives and terminate graph traversal through cycles.
+- Check external buffers and images referenced by glTF JSON.
+- Treat URI-embedded and buffer-view images as part of the model.

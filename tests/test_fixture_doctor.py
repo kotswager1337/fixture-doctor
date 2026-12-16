@@ -261,6 +261,17 @@ class FixtureDoctorTest(unittest.TestCase):
         material = next(chain for chain in chains if chain[0]["source"] == "material.tres")
         self.assertEqual(len(material), 3)
 
+    def test_gltf_external_buffer_and_embedded_images(self):
+        self.write("models/model.gltf", json.dumps({
+            "buffers": [{"uri": "mesh%20data.bin"}],
+            "images": [{"uri": "data:image/png;base64,eA=="}, {"bufferView": 0}],
+        }))
+        result = scan(self.root)
+        finding, = result.findings
+        self.assertEqual((finding.code, finding.reference_type, finding.reference),
+                         ("MISSING_RESOURCE", "gltf.buffers", "res://models/mesh data.bin"))
+        self.assertEqual(result.references_checked, 1)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

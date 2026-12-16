@@ -6,6 +6,7 @@ import stat
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
+from urllib.parse import unquote, urlsplit
 
 
 from .gdscript import script_declarations
@@ -13,7 +14,7 @@ from .graph import Reference, resource_name
 
 
 SHADER_SUFFIXES = {".gdshader", ".gdshaderinc"}
-SOURCE_SUFFIXES = {".tscn", ".tres", ".gd"} | SHADER_SUFFIXES
+SOURCE_SUFFIXES = {".tscn", ".tres", ".gd", ".gltf"} | SHADER_SUFFIXES
 EXCLUDED = {".git", ".godot"}
 SCOPE = {
     "engine": "Godot 4",
@@ -181,6 +182,40 @@ def shader_declarations(lines, parent):
             yield number, path, True, "shader.include", None
 
 
+def gltf_declarations(lines, parent):
+    try:
+        model = json.loads("\n".join(lines))
+    except json.JSONDecodeError as error:
+        yield error.lineno, "", False, "gltf.json", None
+        return
+    if not isinstance(model, dict):
+        yield 1, "", False, "gltf.json", None
+        return
+    for field in ("buffers", "images"):
+        items = model.get(field, [])
+        if not isinstance(items, list):
+            yield 1, field, False, "gltf.json", None
+            continue
+        for item in items:
+            uri = item.get("uri") if isinstance(item, dict) else None
+            if uri is None:
+                continue
+            if not isinstance(uri, str):
+                yield 1, field, False, "gltf.json", None
+                continue
+            if uri.startswith("data:"):
+                continue
+            try:
+                parsed = urlsplit(uri)
+            except ValueError:
+                yield 1, uri, False, "gltf.json", None
+                continue
+            if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment or parsed.path.startswith("/"):
+                yield 1, uri, True, f"gltf.{field}", None
+                continue
+            yield 1, relative_resource(parent, unquote(parsed.path)), True, f"gltf.{field}", None
+
+
 def decode_path(raw):
     return re.sub(r"\\(.)", lambda match: ESCAPES.get(match[1], match[0]), raw)
 
@@ -315,7 +350,8 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
         is_script = source.suffix.lower() == ".gd"
         settings = source == project
         shader = source.suffix.lower() in SHADER_SUFFIXES
-        relative_parent = source.parent.relative_to(root).as_posix() if shader else None
+        model = source.suffix.lower() == ".gltf"
+        relative_parent = source.parent.relative_to(root).as_posix() if shader or model else None
         key = (settings, is_script, source.suffix.lower(), relative_parent, contents)
         if parse_cache is not None and key in parse_cache:
             entries = parse_cache[key]
@@ -329,6 +365,8 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                 return
             if shader:
                 entries = tuple(shader_declarations(lines, relative_parent))
+            elif model:
+                entries = tuple(gltf_declarations(lines, relative_parent))
             elif is_script:
                 entries = tuple(script_declarations(lines))
             else:

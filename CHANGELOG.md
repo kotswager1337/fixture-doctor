@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.36.0
+
+- Check external buffers and images referenced by glTF JSON.
+- Treat URI-embedded and buffer-view images as part of the model.
+
 ## 0.35.0
 
 - Trace static shader includes from materials to missing files.
