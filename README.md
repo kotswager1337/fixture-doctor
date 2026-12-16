@@ -264,3 +264,7 @@ The scanner checks file-relative external buffer and image URIs in .gltf files. 
 The scanner checks the script setting in addons/**/plugin.cfg. The editor_plugins enabled list in project.godot marks active add-ons. A missing inactive or unknown add-on script is shown without blocking an ordinary scan. Autoloads are checked independently.
 
 Static GDScript checking also supports FileAccess.get_file_as_string, FileAccess.get_file_as_bytes and FileAccess.open with the explicit READ mode. Literal res:// inputs enter the dependency and export graphs. Nonliteral inputs remain outside the scope. See [Godot FileAccess](https://docs.godotengine.org/en/stable/classes/class_fileaccess.html).
+
+## Export a trusted project
+
+Use fixture-doctor build-export ./examples/export_demo --preset Desktop --godot <editor> --output godot-pack.zip --trusted. This uses a fresh temporary copy, imports resources and exports a Godot pack. Use --mode debug --entry game.exe for a complete desktop debug export or --entry index.html for the Web preset. Debug export writes a new bundle directory. The trusted editor's matching templates are needed for executable exports. JSON distinguishes project/preset errors, missing templates, engine failures and timeouts. See the [Godot command-line documentation](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html).

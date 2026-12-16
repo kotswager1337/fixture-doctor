@@ -1,4 +1,4 @@
-# Fixture Doctor v0.38.0
+# Fixture Doctor v0.39.0
 
-- Recognize static FileAccess reads of res:// files.
-- Carry data-file dependencies into export analysis and identify dynamic calls.
+- Export a trusted project with a selected preset from a temporary copy.
+- Distinguish missing templates, import or preset errors and timeouts.

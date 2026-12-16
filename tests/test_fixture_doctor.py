@@ -300,6 +300,16 @@ class FixtureDoctorTest(unittest.TestCase):
         conflict, = json.loads(command.stdout)["potential_conflicts"]
         self.assertEqual(conflict["target"], "data.json")
 
+    def test_export_requires_a_new_destination_and_explicit_trust(self):
+        target = self.write("old.zip", "preserve bytes")
+        command = ("build-export", self.root, "--preset", "Desktop", "--godot", "never-run",
+                   "--output", target)
+        self.assertEqual(self.cli(*command).returncode, 2)
+        checked = self.cli(*command, "--trusted")
+        self.assertEqual(checked.returncode, 2, checked.stderr)
+        self.assertEqual(json.loads(checked.stdout)["reason"], "choose_new_destination")
+        self.assertEqual(target.read_bytes(), b"preserve bytes")
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [
