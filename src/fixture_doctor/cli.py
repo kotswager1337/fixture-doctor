@@ -7,7 +7,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, baseline, cache, clone, export, fixes, graph, local, projects, review, rules, html_report, init_ci, verify_artifact, matrix_report, sarif, profile, web, desktop, pack, build_export
+from . import __version__, baseline, cache, clone, export, fixes, graph, local, projects, review, rules, shards, html_report, init_ci, verify_artifact, matrix_report, sarif, profile, web, desktop, pack, build_export
 from .scan import SCOPE, scan
 
 
@@ -93,6 +93,7 @@ def main(argv=None):
     fixes.add_command(commands)
     review.add_command(commands)
     rules.add_command(commands)
+    shards.add_command(commands)
     html_report.add_command(commands)
     init_ci.add_command(commands)
     verify_artifact.add_command(commands)
@@ -143,6 +144,8 @@ def main(argv=None):
         return init_ci.run_cli(args)
     if args.command == "html-report":
         return html_report.run_cli(args)
+    if args.command == "merge-shards":
+        return shards.run_cli(args)
     if args.command == "explain":
         return rules.run_cli(args)
     if args.command == "review-pr":

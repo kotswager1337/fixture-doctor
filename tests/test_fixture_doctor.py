@@ -449,6 +449,21 @@ class FixtureDoctorTest(unittest.TestCase):
         invalidated = self.cli(*query, "--cache", cache_path)
         self.assertEqual(json.loads(invalidated.stdout)["incremental_cache"]["hits"], 0)
 
+    def test_shards_match_full_scan_and_reject_missing_broken_and_repeated(self):
+        self.write("nested/project.godot", "config_version=5")
+        self.write("nested/scene.tscn", resource("res://missing.svg"))
+        command = ("check-all", self.root, "--format", "json")
+        full = self.cli(*command)
+        one = self.write("one.json", self.cli(*command, "--shard", "1/2").stdout)
+        two = self.write("two.json", self.cli(*command, "--shard", "2/2").stdout)
+        merged = self.cli("merge-shards", one, two)
+        self.assertEqual(merged.returncode, 1, merged.stderr)
+        self.assertEqual(json.loads(merged.stdout), json.loads(full.stdout))
+        self.assertEqual(self.cli("merge-shards", one).returncode, 2)
+        self.assertEqual(self.cli("merge-shards", one, one).returncode, 2)
+        self.write("two.json", "{bad")
+        self.assertEqual(self.cli("merge-shards", one, two).returncode, 2)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

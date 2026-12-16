@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.52.0
+
+- Split independent Godot projects into deterministic CI shards.
+- Validate and combine the reports into the same result as one full check-all run.
+
 ## 0.51.0
 
 - Reuse parsed source dependencies across scans and check changed resource availability.

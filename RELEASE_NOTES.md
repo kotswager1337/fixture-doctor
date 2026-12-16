@@ -1,4 +1,4 @@
-# Fixture Doctor v0.51.0
+# Fixture Doctor v0.52.0
 
-- Reuse parsed source dependencies across scans and check changed resource availability.
-- Invalidate reused data when the analyzer or policy changes and benchmark identical diagnostics.
+- Split independent Godot projects into deterministic CI shards.
+- Validate and combine the reports into the same result as one full check-all run.

@@ -50,6 +50,7 @@ def add_command(commands):
     parser = commands.add_parser("check-all", help="Scan Godot projects separately within a directory")
     parser.add_argument("root", type=Path)
     parser.add_argument("--config", type=Path, help="TOML file with an explicit projects array")
+    parser.add_argument("--shard", help="One-based INDEX/TOTAL for a JSON report")
     parser.add_argument("--format", choices=("text", "json"), default="text")
 
 
@@ -64,7 +65,20 @@ def run_cli(args):
         print(f"PROJECTS_ERROR  {error}", file=sys.stderr)
         return 2
     projects = []
-    for project in sorted(selected, key=lambda path: path.relative_to(root).as_posix()):
+    ordered = sorted(selected, key=lambda path: path.relative_to(root).as_posix())
+    metadata = None
+    if args.shard:
+        try:
+            index, total = map(int, args.shard.split("/"))
+            if not 1 <= index <= total <= len(ordered) or args.format != "json":
+                raise ValueError
+        except ValueError:
+            print("PROJECTS_ERROR  Use --format json and a valid one-based shard index and total.", file=sys.stderr)
+            return 2
+        metadata = {"index": index, "total": total,
+                    "expected_projects": [path.relative_to(root).as_posix() for path in ordered]}
+        ordered = ordered[index - 1::total]
+    for project in ordered:
         nested = {path for path in discovered if path != project and path.is_relative_to(project)}
         result = scan(project, nested_projects=nested)
         projects.append({
@@ -74,7 +88,10 @@ def run_cli(args):
         })
     code = max(project["exit_code"] for project in projects)
     if args.format == "json":
-        print(json.dumps({"schema_version": 1, "exit_code": code, "projects": projects}, ensure_ascii=True, indent=2))
+        report = {"schema_version": 1, "exit_code": code, "projects": projects}
+        if metadata:
+            report["shard"] = metadata
+        print(json.dumps(report, ensure_ascii=True, indent=2))
     else:
         for project in projects:
             print(f"{['PASS', 'FAIL', 'ERROR'][project['exit_code']]}  {project['project']}")

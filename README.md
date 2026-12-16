@@ -293,3 +293,5 @@ Save a preview with fixture-doctor suggest-fixes ./game --save-plan approved.jso
 
 Run fixture-doctor check ./game --cache local-cache.json to reuse parsed declarations for unchanged contents, parser mode and project-relative context. The analyzer version and rule/baseline content are part of the cache header. Dependency targets and current path spelling are rechecked every time. Use a local trusted cache path. JSON reports add hit/miss counts. See examples/incremental_benchmark.py for the equivalence and timing test.
 - [Incremental scan timings and methodology](docs/INCREMENTAL.md)
+
+Split check-all ./repo --format json across --shard 1/2 and --shard 2/2 on the same commit and config. Merge the resulting JSON files with fixture-doctor merge-shards one.json two.json. The combined report matches the ordinary JSON check-all result. Missing, invalid and repeated reports return 2.
