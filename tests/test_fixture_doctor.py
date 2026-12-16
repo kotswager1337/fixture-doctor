@@ -433,6 +433,22 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertIn("res://assets/player.png", scene.read_text(encoding="utf-8"))
         self.assertEqual(nearby.read_text(encoding="utf-8"), "keep this edit")
 
+    def test_incremental_cache_tracks_asset_changes_and_policy_invalidation(self):
+        self.write("scene.tscn", resource("res://late.svg"))
+        cache_path = self.base / "cache.json"
+        rule_path = self.write("rules.toml", "[rules]\n")
+        query = ("check", self.root, "--format", "json", "--rules", rule_path)
+        self.assertEqual(self.cli(*query, "--cache", cache_path).returncode, 1)
+        self.write("late.svg", b"")
+        updated = self.cli(*query, "--cache", cache_path)
+        self.assertEqual(updated.returncode, 0, updated.stderr)
+        data = json.loads(updated.stdout)
+        self.assertEqual(data.pop("incremental_cache")["hits"], 1)
+        self.assertEqual(data, json.loads(self.cli(*query).stdout))
+        self.write("rules.toml", '[rules]\nMISSING_RESOURCE = "warning"')
+        invalidated = self.cli(*query, "--cache", cache_path)
+        self.assertEqual(json.loads(invalidated.stdout)["incremental_cache"]["hits"], 0)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

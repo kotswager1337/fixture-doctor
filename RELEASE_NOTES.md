@@ -1,4 +1,4 @@
-# Fixture Doctor v0.50.0
+# Fixture Doctor v0.51.0
 
-- Save hash-bound previews and apply one approved correction explicitly.
-- Reject stale inputs and re-scan after saving a verified fix.
+- Reuse parsed source dependencies across scans and check changed resource availability.
+- Invalidate reused data when the analyzer or policy changes and benchmark identical diagnostics.

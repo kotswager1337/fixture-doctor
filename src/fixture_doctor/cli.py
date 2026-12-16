@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -6,7 +7,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, baseline, clone, export, fixes, graph, local, projects, review, rules, html_report, init_ci, verify_artifact, matrix_report, sarif, profile, web, desktop, pack, build_export
+from . import __version__, baseline, cache, clone, export, fixes, graph, local, projects, review, rules, html_report, init_ci, verify_artifact, matrix_report, sarif, profile, web, desktop, pack, build_export
 from .scan import SCOPE, scan
 
 
@@ -72,6 +73,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="Scan a Godot project directory")
     check.add_argument("project", type=Path)
+    check.add_argument("--cache", type=Path, help="Reuse static declarations in an explicit local cache")
     check.add_argument("--rules", type=Path, help="Apply a TOML rule configuration")
     check.add_argument("--baseline", type=Path, help="Allow known problems from this file")
     check.add_argument("--report", type=Path, help="Write a JSON report to a new file")
@@ -153,7 +155,18 @@ def main(argv=None):
     if args.annotations_limit is not None and (args.annotations_limit < 0 or args.format != "github"):
         parser.error("--annotations-limit requires GitHub output and a nonnegative integer")
     root = Path(os.path.abspath(args.project))
-    result = scan(root)
+    store = None
+    try:
+        if args.cache is not None:
+            options = [hashlib.sha256(path.read_bytes()).hexdigest() if path else None
+                       for path in (args.rules, args.baseline)]
+            store = cache.Cache(args.cache, root, options)
+        result = scan(root, parse_cache=store)
+        if store is not None and result.exit_code != 2:
+            store.save()
+    except (OSError, ValueError) as error:
+        print(f"CACHE_ERROR  {error}", file=sys.stderr)
+        return 2
     exit_code = result.exit_code
     comparison = None
     if args.baseline is not None:
@@ -201,6 +214,8 @@ def main(argv=None):
             "findings": [asdict(item) for item in result.findings],
             "uid_checks": result.uid_checks,
         }
+        if store is not None:
+            report["incremental_cache"] = {"hits": store.hits, "misses": store.misses}
         if comparison is not None:
             report["baseline"] = comparison
         if policy is not None:

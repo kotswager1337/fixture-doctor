@@ -290,3 +290,6 @@ In a separate Godot repo, run fixture-doctor init-ci . --project game --tool-com
 Run fixture-doctor html-report review.json --output review.html, then open the file offline. The page shows finding groups and affected scene paths with a local text filter. Repo-provided text is escaped and the page loads no assets from the network.
 
 Save a preview with fixture-doctor suggest-fixes ./game --save-plan approved.json. Review the diff, then run fixture-doctor apply-fix ./game approved.json --source scene.tscn --apply. The tool recomputes the fix and checks the original and suggested hashes before changing the selected file. Re-scan results determine the exit code after a write. Any changed source or changed target requires a new preview.
+
+Run fixture-doctor check ./game --cache local-cache.json to reuse parsed declarations for unchanged contents, parser mode and project-relative context. The analyzer version and rule/baseline content are part of the cache header. Dependency targets and current path spelling are rechecked every time. Use a local trusted cache path. JSON reports add hit/miss counts. See examples/incremental_benchmark.py for the equivalence and timing test.
+- [Incremental scan timings and methodology](docs/INCREMENTAL.md)
