@@ -1,5 +1,6 @@
-# fixture-doctor v0.13.0
+# Fixture Doctor v0.14.0
 
-Osobna ikona i starter projektu. Źródła pochodzą z kopii UI wersji v0.12.0.
-
-Na Windows otwórz START.cmd albo skrót z katalogu Start.
+- Resolve the project and Git worktree root before comparing their filesystem paths.
+- Keep support for projects present in a reviewed commit and absent from the checkout.
+- Preserve exact path spelling when reading Git trees.
+- Restore two unittest error paths by renaming the commit fixture that shadowed TestCase.fail.

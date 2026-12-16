@@ -2,14 +2,15 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from unittest.mock import patch
 
 from fixture_doctor.cli import main
-from fixture_doctor.review import review
+from fixture_doctor.review import repository_project, review
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
 from clone_demo import TEXTURE, git
@@ -21,18 +22,46 @@ class ReviewTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.project, self.base, self.fail, self.passed = create_demo(self.root)
+        self.project, self.base, self.failed_commit, self.passed = create_demo(self.root)
 
     def commit(self):
         git(self.root, "add", ".")
         git(self.root, "commit", "-m", "Update test fixture")
         return git(self.root, "rev-parse", "HEAD")
 
+    @unittest.skipUnless(os.name == "nt", "Windows junctions")
+    def test_repository_project_resolves_alias_with_missing_subdirectory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            alias = Path(temporary) / "short"
+            subprocess.run(
+                ["cmd.exe", "/d", "/c", "mklink", "/J", str(alias), str(self.root)],
+                check=True,
+                capture_output=True,
+            )
+            try:
+                # The project can be present in Git even when it is absent from the checkout.
+                project = alias / "examples" / "RemovedProject"
+                response = os.fsencode(str(self.root.resolve()) + "\n")
+                with patch("fixture_doctor.review.run_git", return_value=response):
+                    repository, relative = repository_project(project)
+                self.assertEqual(repository, self.root.resolve())
+                self.assertEqual(relative, PurePosixPath("examples/RemovedProject"))
+                self.assertFalse(project.exists())
+            finally:
+                alias.rmdir()
+
+    def test_repository_project_rejects_path_outside_git_root(self):
+        with tempfile.TemporaryDirectory() as external:
+            response = os.fsencode(str(self.root.resolve()) + "\n")
+            with patch("fixture_doctor.review.run_git", return_value=response):
+                with self.assertRaises(ValueError):
+                    repository_project(Path(external) / "RemovedProject")
+
     def test_merge_and_restoration(self):
-        self.assertEqual(git(self.root, "rev-parse", self.fail + "^1"), self.base)
-        self.assertEqual(git(self.root, "diff", "--name-only", self.base, self.fail, "--",
+        self.assertEqual(git(self.root, "rev-parse", self.failed_commit + "^1"), self.base)
+        self.assertEqual(git(self.root, "diff", "--name-only", self.base, self.failed_commit, "--",
                              "examples/platformer/scenes/hospital.tscn"), "")
-        failed = review(self.project, self.base, self.fail)
+        failed = review(self.project, self.base, self.failed_commit)
         self.assertEqual(failed["exit_code"], 1, failed)
         self.assertEqual(failed["counts"], dict(new=1, existing=1, resolved=0, out_of_scope=0))
         self.assertEqual(failed["new"][0]["reference"], "res://assets/hospital_wall.svg")
@@ -44,7 +73,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(passed["counts"]["existing"], 1)
 
     def test_dirty_worktree_and_index_are_ignored_and_preserved(self):
-        before = review(self.project, self.base, self.fail)
+        before = review(self.project, self.base, self.failed_commit)
         scene_path = self.project / "scenes/hospital.tscn"
         scene_path.write_text(scene("res://different.svg"), encoding="utf-8")
         git(self.root, "add", ".")
@@ -52,7 +81,7 @@ class ReviewTests(unittest.TestCase):
         (self.project / "untracked.tscn").write_text(scene("res://outside.svg"), encoding="utf-8")
         index = (self.root / ".git/index").read_bytes()
         status = git(self.root, "status", "--short")
-        self.assertEqual(review(self.project, self.base, self.fail), before)
+        self.assertEqual(review(self.project, self.base, self.failed_commit), before)
         self.assertEqual((self.root / ".git/index").read_bytes(), index)
         self.assertEqual(git(self.root, "status", "--short"), status)
 
@@ -144,16 +173,16 @@ class ReviewTests(unittest.TestCase):
         report = self.root / "report.json"
         with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}):
             with contextlib.redirect_stdout(io.StringIO()) as output:
-                code = main(["review-pr", str(self.project), "--base", self.base, "--head", self.fail,
+                code = main(["review-pr", str(self.project), "--base", self.base, "--head", self.failed_commit,
                              "--format", "github", "--report", str(report)])
         self.assertEqual(code, 1)
         self.assertIn("::error title=MISSING_RESOURCE,file=examples/platformer/scenes/hospital.tscn,line=3::",
                       output.getvalue())
         published = json.loads(report.read_bytes())
         self.assertEqual(published["exit_code"], 1)
-        self.assertEqual(published["head_commit"], self.fail)
+        self.assertEqual(published["head_commit"], self.failed_commit)
         self.assertIn(self.base, summary.read_text(encoding="utf-8"))
-        self.assertIn(self.fail, summary.read_text(encoding="utf-8"))
+        self.assertIn(self.failed_commit, summary.read_text(encoding="utf-8"))
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/review-pr.yml").read_text()
         for snippet in ("on: pull_request", "contents: read", "vars.FIXTURE_DOCTOR_COMMIT",
                         "BASE_SHA: ${{ github.event.pull_request.base.sha }}", "MERGE_SHA: ${{ github.sha }}",

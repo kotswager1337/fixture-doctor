@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0
+
+- Resolve the project and Git worktree root before comparing their filesystem paths.
+- Keep support for projects present in a reviewed commit and absent from the checkout.
+- Preserve exact path spelling when reading Git trees.
+- Restore two unittest error paths by renaming the commit fixture that shadowed TestCase.fail.
+
 ## 0.12.0
 
 `--markdown-summary summary.md` creates a Markdown report at a new path. It can be copied to a GitHub job summary.

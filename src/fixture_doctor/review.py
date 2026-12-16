@@ -21,10 +21,10 @@ def add_command(commands):
 
 
 def repository_project(project):
-    project = Path(os.path.abspath(project))
+    project = Path(project).resolve(strict=False)
     cwd = next(path for path in (project, *project.parents) if path.is_dir())
     response = run_git(cwd, "rev-parse", "--show-toplevel", failure="Choose a project inside a Git working tree.")
-    repository = Path(os.fsdecode(response.rstrip(b"\n").removesuffix(b"\r")))
+    repository = Path(os.fsdecode(response.rstrip(b"\n").removesuffix(b"\r"))).resolve(strict=False)
     return repository, PurePosixPath(project.relative_to(repository).as_posix())
 
 
