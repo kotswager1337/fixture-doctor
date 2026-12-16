@@ -231,3 +231,4 @@ Run `fixture-doctor check-export ./game --preset Linux --format json`. This chec
 The report always marks export_executed as false. To verify an actual export, run Godot with the intended preset and its matching templates and inspect the resulting package. See [Godot's export documentation](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html).
 
 For a copyable, public-repository PR setup and branch protection steps, see [Install the PR check](docs/GITHUB_ACTIONS.md).
+- [Repeatable performance benchmark](docs/PERFORMANCE.md)

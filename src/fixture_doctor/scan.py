@@ -126,7 +126,7 @@ def decode_path(raw):
     return re.sub(r"\\(.)", lambda match: ESCAPES.get(match[1], match[0]), raw)
 
 
-def check_reference(root, raw, report, *, nested_projects=()):
+def check_reference(root, raw, report, *, nested_projects=(), directory_cache=None):
     path = re.sub(r"\\(.)", lambda match: ESCAPES.get(match[1], match[0]), raw)
     if path.startswith("uid://"):
         report("UID_ONLY", "Supply a res:// file path to check this resource.", "scope")
@@ -172,8 +172,17 @@ def check_reference(root, raw, report, *, nested_projects=()):
             if segment == "..":
                 current = current.parent
                 continue
-            matches = sorted(entry for entry in current.iterdir()
-                             if entry.name.casefold() == segment.casefold())
+            folded = segment.casefold()
+            if directory_cache is None:
+                matches = sorted(entry for entry in current.iterdir() if entry.name.casefold() == folded)
+            else:
+                key = current.relative_to(root).as_posix()
+                if key not in directory_cache:
+                    by_name = defaultdict(list)
+                    for entry in current.iterdir():
+                        by_name[entry.name.casefold()].append(entry)
+                    directory_cache[key] = by_name
+                matches = sorted(directory_cache[key].get(folded, ()))
             if len(matches) > 1:
                 names = ", ".join(entry.relative_to(root).as_posix() for entry in matches)
                 report("CASE_CONFLICT", f"Several entries match this segment: {names}.")
@@ -204,8 +213,11 @@ def check_reference(root, raw, report, *, nested_projects=()):
     return True
 
 
-def scan(root, *, nested_projects=()):
+def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
     result = Scan()
+    directory_cache = {} if use_cache else None
+    if use_cache and parse_cache is None:
+        parse_cache = {}
 
     def add(code, location, hint, severity="problem", line=1, reference="", found=None, reference_type=None):
         source = location.relative_to(root).as_posix()
@@ -237,16 +249,23 @@ def scan(root, *, nested_projects=()):
         except OSError as error:
             add("READ_ERROR", source, error.strerror or "The source could not be read.", "error")
             return
-        try:
-            lines = re.split(r"\r\n|\r|\n", contents.decode("utf-8-sig"))
-        except UnicodeDecodeError as error:
-            before_error = contents[:error.start]
-            line = len(re.findall(rb"\r\n|\r|\n", before_error)) + 1
-            add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
-            return
-        result.files_scanned += 1
         is_script = source.suffix.lower() == ".gd"
-        entries = script_declarations(lines) if is_script else declarations(lines, source == project)
+        settings = source == project
+        key = (settings, is_script, contents)
+        if parse_cache is not None and key in parse_cache:
+            entries = parse_cache[key]
+        else:
+            try:
+                lines = re.split(r"\r\n|\r|\n", contents.decode("utf-8-sig"))
+            except UnicodeDecodeError as error:
+                before_error = contents[:error.start]
+                line = len(re.findall(rb"\r\n|\r|\n", before_error)) + 1
+                add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
+                return
+            entries = tuple(script_declarations(lines) if is_script else declarations(lines, settings))
+            if parse_cache is not None and len(parse_cache) < 4096 and len(contents) <= 65536:
+                parse_cache[key] = entries
+        result.files_scanned += 1
         for line, reference, valid, reference_type, uid in entries:
             def report(code, hint, severity="problem", found=None):
                 add(code, source, hint, severity, line, reference, found, reference_type)
@@ -270,7 +289,7 @@ def scan(root, *, nested_projects=()):
                                                            reference_type))
             if uid is not None:
                 pairs.append((source, line, path, uid))
-            if check_reference(root, path, report, nested_projects=nested_projects):
+            if check_reference(root, path, report, nested_projects=nested_projects, directory_cache=directory_cache):
                 result.references_checked += 1
 
     read(project)

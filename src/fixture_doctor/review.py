@@ -140,7 +140,7 @@ def resource_impact(findings, references, base_root):
     return impact
 
 
-def review(project, base, head):
+def review(project, base, head, *, use_cache=True):
     report = {
         "schema_version": 4, "tool_version": __version__, "project_dir": None,
         "base_commit": None, "head_commit": None, "requested_base": base, "requested_head": head,
@@ -151,6 +151,8 @@ def review(project, base, head):
         "new": [], "existing": [], "resolved": [], "out_of_scope": {"base": [], "head": []},
         "scans": {}, "impact": [], "renames": {}, "limitations": [], "errors": [],
     }
+    blobs = {} if use_cache else None
+    declarations = {} if use_cache else None
     errors = report["errors"]
     trees, roots, problems, references = {}, {}, {}, {}
     try:
@@ -163,9 +165,9 @@ def review(project, base, head):
             try:
                 commit = resolve_commit(run_git, repository, ref)
                 report[f"{side}_commit"] = commit
-                tree = trees[side] = CommitTree(repository, commit, path)
+                tree = trees[side] = CommitTree(repository, commit, path, blob_cache=blobs)
                 root = roots[side] = TreePath(tree, path)
-                result = scan(root)
+                result = scan(root, use_cache=use_cache, parse_cache=declarations)
                 references[side] = result.references
                 problems[side] = [item for item in result.findings if item.severity == "problem"]
                 incomplete = [asdict(item) for item in result.findings if item.severity == "error"]

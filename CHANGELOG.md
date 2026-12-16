@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.0
+
+- Reuse directory entry lookups within a scan.
+- Reuse identical source declarations and Git blobs within a single review.
+- Record a repeatable comparison against the prior release and against cache-disabled runs.
+
 ## 0.25.0
 
 - Provide a ready-to-copy GitHub PR check for public Godot repositories.

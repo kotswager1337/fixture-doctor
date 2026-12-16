@@ -1,5 +1,5 @@
-# Fixture Doctor v0.25.0
+# Fixture Doctor v0.26.0
 
-- Provide a ready-to-copy GitHub PR check for public Godot repositories.
-- Fetch and audit Git objects without checking out PR files or running Godot.
-- Check the test merge parents, use a pinned tool revision and retain the report on failure.
+- Reuse directory entry lookups within a scan.
+- Reuse identical source declarations and Git blobs within a single review.
+- Record a repeatable comparison against the prior release and against cache-disabled runs.

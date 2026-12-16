@@ -32,7 +32,7 @@ MODES = {b"040000": stat.S_IFDIR, b"100644": stat.S_IFREG, b"100755": stat.S_IFR
 
 
 class CommitTree:
-    def __init__(self, repository, commit, project, *, read_sources=True):
+    def __init__(self, repository, commit, project, *, read_sources=True, blob_cache=None):
         self.entries = {PurePosixPath(): (b"040000", b"")}
         self.children = {}
         self.blobs = {}
@@ -68,7 +68,14 @@ class CommitTree:
         self.read_error = None
         if read_sources and ids:
             try:
-                self.read_blobs(repository, ids)
+                if blob_cache is None:
+                    self.read_blobs(repository, ids)
+                else:
+                    self.blobs.update((oid, blob_cache[oid]) for oid in ids if oid in blob_cache)
+                    remaining = [oid for oid in ids if oid not in self.blobs]
+                    if remaining:
+                        self.read_blobs(repository, remaining)
+                    blob_cache.update(self.blobs)
             except (GitError, OSError, subprocess.TimeoutExpired) as error:
                 self.read_error = str(error)
 

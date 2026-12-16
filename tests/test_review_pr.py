@@ -117,6 +117,11 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(result["counts"]["new"], 1)
             self.assertFalse(project.exists())
 
+    def test_review_cache_preserves_complete_report(self):
+        cached = review(self.project, self.base, self.failed_commit)
+        uncached = review(self.project, self.base, self.failed_commit, use_cache=False)
+        self.assertEqual(cached, uncached)
+
     def test_merge_and_restoration(self):
         self.assertEqual(git(self.root, "rev-parse", self.failed_commit + "^1"), self.base)
         self.assertEqual(git(self.root, "diff", "--name-only", self.base, self.failed_commit, "--",
