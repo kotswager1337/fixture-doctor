@@ -203,3 +203,7 @@ The scanner checks single-argument bare load and preload calls with a single-quo
 ## Static dependency graph
 
 Run `fixture-doctor dependents ./examples/pass res://assets/player.svg`. The report shows a shortest chain per direct or transitive dependent, including the line of each reference. It follows declarations in the static scanner's scope, including references to missing targets. Cycles are visited once. Dynamic loading, UID aliases and noncanonical paths are outside the graph. Use `--format json` for structured chains.
+
+## Pull request impact (review schema 4)
+
+The `impact` list names paths that resolved in the base and are now missing or capitalized differently. Each includes the head's direct reference lines and transitive scene chains, including unchanged scenes. A deleted path may be the result of a rename. The report establishes the break at the old path. The earlier review keys and NEW, EXISTING and RESOLVED classifications are retained. The check and clone schemas remain at 3.

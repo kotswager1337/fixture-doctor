@@ -7,7 +7,8 @@ from pathlib import Path, PurePosixPath
 
 from . import __version__
 from .git_tree import CommitTree, GitError, TreePath, resolve_commit, run_git
-from .scan import SCOPE, check_reference, scan
+from .graph import dependency_chains, resource_name
+from .scan import decode_path, SCOPE, check_reference, scan
 
 
 def add_command(commands):
@@ -110,19 +111,48 @@ def findings_by_group(base, head, renames, base_root):
     return groups
 
 
+def resource_impact(findings, references, base_root):
+    targets = {}
+    for item in findings:
+        if item["code"] not in {"MISSING_RESOURCE", "CASE_MISMATCH"}:
+            continue
+        path = decode_path(item["reference"].removeprefix("*"))
+        try:
+            target = resource_name(path)
+        except ValueError:
+            continue
+        if target in targets or not path.startswith("res://"):
+            continue
+        base_findings = []
+        checked = check_reference(base_root, item["reference"].removeprefix("*"),
+                                  lambda *args, **kwargs: base_findings.append(args))
+        if checked and not base_findings:
+            targets[target] = "case_changed" if item["code"] == "CASE_MISMATCH" else "path_missing"
+
+    impact = []
+    for target, change in sorted(targets.items()):
+        direct = sorted((edge for edge in references if edge.target == target),
+                        key=lambda edge: (edge.source, edge.line))
+        scenes = [chain for chain in dependency_chains(references, target)
+                  if chain[0].source.lower().endswith(".tscn")]
+        impact.append({"resource": target, "change": change, "direct": [asdict(edge) for edge in direct],
+                       "scenes": [[asdict(edge) for edge in chain] for chain in scenes]})
+    return impact
+
+
 def review(project, base, head):
     report = {
-        "schema_version": 3, "tool_version": __version__, "project_dir": None,
+        "schema_version": 4, "tool_version": __version__, "project_dir": None,
         "base_commit": None, "head_commit": None, "requested_base": base, "requested_head": head,
         "scope": {
             **SCOPE,
             "input": "committed Git trees", "expands_submodules": False, "loads_lfs_objects": False,
         },
         "new": [], "existing": [], "resolved": [], "out_of_scope": {"base": [], "head": []},
-        "scans": {}, "renames": {}, "limitations": [], "errors": [],
+        "scans": {}, "impact": [], "renames": {}, "limitations": [], "errors": [],
     }
     errors = report["errors"]
-    trees, roots, problems = {}, {}, {}
+    trees, roots, problems, references = {}, {}, {}, {}
     try:
         repository, path = repository_project(project)
     except (GitError, OSError, ValueError, subprocess.TimeoutExpired) as error:
@@ -136,6 +166,7 @@ def review(project, base, head):
                 tree = trees[side] = CommitTree(repository, commit, path)
                 root = roots[side] = TreePath(tree, path)
                 result = scan(root)
+                references[side] = result.references
                 problems[side] = [item for item in result.findings if item.severity == "problem"]
                 incomplete = [asdict(item) for item in result.findings if item.severity == "error"]
                 report["scans"][side] = {
@@ -156,6 +187,7 @@ def review(project, base, head):
             except (GitError, OSError, subprocess.TimeoutExpired) as error:
                 errors.append(f"Could not inspect Git rename information. {error}")
             report.update(findings_by_group(problems["base"], problems["head"], report["renames"], roots["base"]))
+            report["impact"] = resource_impact(report["new"], references["head"], roots["base"])
     report["counts"] = {name: len(report[name]) for name in ("new", "existing", "resolved")}
     report["counts"]["out_of_scope"] = sum(map(len, report["out_of_scope"].values()))
     code = 2 if errors else int(bool(report["new"]))
@@ -164,6 +196,10 @@ def review(project, base, head):
 
 
 def print_text(report, safe):
+    for impact in report["impact"]:
+        for chain in impact["scenes"]:
+            path = " -> ".join([f"{edge['source']}:{edge['line']}" for edge in chain] + [impact["resource"]])
+            print(f"IMPACT  {safe(path)}")
     for item in report["new"]:
         print(f"NEW  {item['code']}  {safe(item['source'])}:{item['line']}")
         print(f"  Resource: {safe(item['reference'])}")

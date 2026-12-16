@@ -79,6 +79,30 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(result["scans"]["head"]["uid_checks"][0]["uid_paths"], ["res://assets/renamed.gd"])
         self.assertIn("UID_CONFLICT", [item["code"] for item in result["new"]])
 
+    def test_impact_follows_unchanged_scene_and_keeps_duplicate_reference_lines(self):
+        main_scene = self.project / "main.tscn"
+        main_scene.write_text(scene("res://scenes/hospital.tscn"), encoding="utf-8")
+        hospital = self.project / "scenes/hospital.tscn"
+        original = hospital.read_text(encoding="utf-8")
+        duplicate = '[ext_resource path="res://assets/hospital_wall.svg" id="2_duplicate"]\n'
+        hospital.write_text(original + duplicate, encoding="utf-8")
+        base = self.commit()
+        hospital.write_text("; Shifts source lines\n" + original + duplicate, encoding="utf-8")
+        git(self.root, "mv", "examples/platformer/assets/hospital_wall.svg",
+            "examples/platformer/assets/renamed_wall.svg")
+        head = self.commit()
+        result = review(self.project, base, head)
+        self.assertEqual(result["schema_version"], 4)
+        self.assertEqual((result["counts"]["new"], result["counts"]["existing"]), (2, 1))
+        impact, = result["impact"]
+        self.assertEqual(impact["resource"], "assets/hospital_wall.svg")
+        self.assertEqual(len({edge["line"] for edge in impact["direct"]}), 2)
+        main_chain = next(chain for chain in impact["scenes"] if chain[0]["source"] == "main.tscn")
+        self.assertEqual([edge["target"] for edge in main_chain],
+                         ["scenes/hospital.tscn", "assets/hospital_wall.svg"])
+        self.assertEqual(git(self.root, "diff", "--name-only", base, head, "--",
+                             "examples/platformer/main.tscn"), "")
+
     def test_merge_and_restoration(self):
         self.assertEqual(git(self.root, "rev-parse", self.failed_commit + "^1"), self.base)
         self.assertEqual(git(self.root, "diff", "--name-only", self.base, self.failed_commit, "--",
