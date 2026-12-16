@@ -73,6 +73,27 @@ class CloneTests(unittest.TestCase):
         self.assertTrue(result["stages"]["engine"]["executed"])
         self.assertFalse(result["stages"]["import"]["executed"])
 
+    def test_compare_local_classifies_ignored_untracked_and_index_only(self):
+        missing, _ = create_demo(self.remote)
+        git(self.remote, "switch", "--detach", missing)
+        scene = self.remote / "main.tscn"
+        with scene.open("a", encoding="utf-8") as file:
+            file.write('\n[ext_resource path="res://local.svg"]\n[ext_resource path="res://staged.svg"]\n')
+        (self.remote / "local.svg").touch()
+        (self.remote / "staged.svg").touch()
+        git(self.remote, "add", "staged.svg")
+        git(self.remote, "restore", "--source", "main", "--worktree", "--", "assets/player.svg")
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            code = main(["compare-local", str(self.remote), "--format", "json"])
+        self.assertEqual(code, 1)
+        result = json.loads(output.getvalue())
+        findings = {item["path"]: item for item in result["findings"]}
+        self.assertEqual(result["commit"], missing)
+        self.assertEqual(findings["assets/player.svg"]["status"], "ignored")
+        self.assertEqual(findings["assets/player.svg"]["ignore_rule"]["file"], ".gitignore")
+        self.assertEqual(findings["local.svg"]["status"], "untracked")
+        self.assertEqual(findings["staged.svg"]["status"], "index_only")
+
     def test_invalid_ref(self):
         create_demo(self.remote)
         report = self.verify("--ref", "no-such-ref")

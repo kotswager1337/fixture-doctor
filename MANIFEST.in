@@ -5,3 +5,4 @@ recursive-include examples *.godot *.tscn *.svg
 include examples/clone_demo.py
 include examples/review_demo.py
 include .github/workflows/review-pr.yml
+include examples/compare_local_demo.py

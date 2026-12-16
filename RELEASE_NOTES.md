@@ -1,5 +1,5 @@
-# Fixture Doctor v0.22.0
+# Fixture Doctor v0.23.0
 
-- Verify freshly cloned projects in static mode by default.
-- Run the Godot version check, import and startup only with an explicit option for trusted code.
-- Record each executed stage, the selected mode and the failing stage in clone schema 4.
+- Show referenced worktree resources that are absent from a selected Git commit.
+- Identify ignored, untracked and index-only paths and report matching ignore rules.
+- Add a runnable ignored-texture example.

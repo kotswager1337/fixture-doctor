@@ -217,3 +217,9 @@ Run `fixture-doctor baseline ./game baseline.json` once. Commit and review the g
 Run `fixture-doctor check-all . --format json` to discover exact project.godot filenames and get one report per project. To select a subset, pass `--config fixture-doctor.toml` with `projects = ["game", "examples/demo", "addons/sample"]`. Paths are relative to the scanned repository directory. Nested projects have separate res:// namespaces. Exit status is the highest per-project scan code.
 
 Clone verification now defaults to static mode. For trusted code, use `--run-godot` to select the editor on PATH, or retain an explicit `--godot PATH`. Clone schema 4 adds mode, an engine compatibility stage, executed flags and failed_stage on failures.
+
+## Diagnose worktree-only resources
+
+Run `fixture-doctor compare-local ./game --ref HEAD`. A regular resource can exist in the working project but fail after a clone if it is absent from the selected commit. The report distinguishes IGNORED, UNTRACKED and INDEX_ONLY paths and shows the matching Git ignore rule when available. Run `--format json` for line references and the exact commit ID.
+
+To reproduce the ignored texture case, run `python examples/compare_local_demo.py` with Fixture Doctor installed. The demo builds a temporary Git repository and exits 1 on the intended finding.

@@ -32,7 +32,7 @@ MODES = {b"040000": stat.S_IFDIR, b"100644": stat.S_IFREG, b"100755": stat.S_IFR
 
 
 class CommitTree:
-    def __init__(self, repository, commit, project):
+    def __init__(self, repository, commit, project, *, read_sources=True):
         self.entries = {PurePosixPath(): (b"040000", b"")}
         self.children = {}
         self.blobs = {}
@@ -66,7 +66,7 @@ class CommitTree:
         }
         ids = sorted(set(self.sources.values()) | sidecars)
         self.read_error = None
-        if ids:
+        if read_sources and ids:
             try:
                 self.read_blobs(repository, ids)
             except (GitError, OSError, subprocess.TimeoutExpired) as error:
