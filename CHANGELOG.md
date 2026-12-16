@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0
+
+- Provide stable finding identifiers that survive line shifts.
+- Keep duplicate occurrences and retain baseline and PR comparison behavior.
+
 ## 0.30.0
 
 - Mark scan findings as confirmed or unverified, independently of existing severity.

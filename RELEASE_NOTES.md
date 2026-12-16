@@ -1,5 +1,4 @@
-# Fixture Doctor v0.30.0
+# Fixture Doctor v0.31.0
 
-- Mark scan findings as confirmed or unverified, independently of existing severity.
-- Explain when a committed submodule pointer prevents static verification of a reference.
-- Mark static export exclusions as suspected.
+- Provide stable finding identifiers that survive line shifts.
+- Keep duplicate occurrences and retain baseline and PR comparison behavior.

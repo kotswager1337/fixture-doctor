@@ -51,7 +51,7 @@ def classify(findings, counts):
             new += 1
             status = "new"
         entries.append({"finding_index": index, "status": status, "source": finding.source,
-                        "line": finding.line, "code": finding.code})
+                        "line": finding.line, "code": finding.code, "finding_id": finding.finding_id})
     return {"new": new, "existing": existing, "entries": entries}
 
 

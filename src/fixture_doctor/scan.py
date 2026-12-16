@@ -1,3 +1,5 @@
+import hashlib
+import json
 import re
 import stat
 from collections import defaultdict
@@ -40,10 +42,14 @@ class Finding:
     found: str | None = None
     reference_type: str | None = None
     certainty: str = field(init=False)
+    finding_id: str = field(init=False)
 
     def __post_init__(self):
         certainty = "confirmed" if self.severity == "problem" else "unverified"
         object.__setattr__(self, "certainty", certainty)
+        identity = ("fixture-doctor-finding-v1", self.code, self.source, self.reference, self.reference_type)
+        data = json.dumps(identity, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+        object.__setattr__(self, "finding_id", hashlib.sha256(data).hexdigest())
 
 
 @dataclass

@@ -210,6 +210,15 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertNotIn('path="res://assets/helper.gd"', ambiguous.stdout)
         self.assertEqual(scene.read_bytes(), original)
 
+    def test_finding_identity_survives_line_shifts_and_retains_duplicates(self):
+        declaration = resource("res://missing.svg")
+        self.write("scene.tscn", declaration)
+        original, = scan(self.root).findings
+        self.write("scene.tscn", "; shifted\n" + declaration + "\n" + declaration)
+        findings = scan(self.root).findings
+        self.assertEqual([item.line for item in findings], [2, 3])
+        self.assertEqual([item.finding_id for item in findings], [original.finding_id] * 2)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

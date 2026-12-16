@@ -244,3 +244,5 @@ See [Public Godot regression corpus](docs/PUBLIC_CORPUS.md) for a reproducible s
 ## Confidence in findings
 
 Finding records now include the additive certainty field. Confirmed findings have static evidence. Unverified findings name the limitation or scan error, such as a dynamic resource path or a Git submodule selected through an unavailable Git pointer. Potential export exclusions report suspected. The existing severity and exit codes retain their meanings.
+
+Finding JSON includes a stable finding_id. Its input is the finding code, source path, reference and declaration type. It ignores line number. Repeated indistinguishable findings share an identifier but keep distinct locations and multiplicity. Baseline files still use their original schema and comparison identity.
