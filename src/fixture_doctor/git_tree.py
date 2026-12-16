@@ -4,7 +4,7 @@ import subprocess
 from pathlib import PurePosixPath
 from types import SimpleNamespace
 
-from .scan import EXCLUDED
+from .scan import EXCLUDED, SOURCE_SUFFIXES
 
 
 def resolve_commit(run, cwd, ref):
@@ -56,7 +56,7 @@ class CommitTree:
             path.relative_to(project).as_posix(): oid
             for path, (mode, oid) in self.entries.items()
             if MODES[mode] == stat.S_IFREG and path.is_relative_to(project)
-            and (path == project / "project.godot" or path.suffix.lower() in {".tscn", ".tres"})
+            and (path == project / "project.godot" or path.suffix.lower() in SOURCE_SUFFIXES)
             and not any(part.casefold() in EXCLUDED for part in path.relative_to(project).parts[:-1])
         }
         sidecars = {

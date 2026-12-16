@@ -86,6 +86,27 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(result.findings[1].reference, "res://nie ma; # ż.png")
         self.assertIn("Unchecked declaration", result.findings[2].hint)
 
+    def test_gdscript_literal_calls_ignore_comments_strings_and_methods(self):
+        self.write("helper.gd", "\n".join([
+            'extends Node',
+            '# preload("res://comment.svg")',
+            "var note = 'load(\"res://decoy.svg\")'",
+            'var doc = """example',
+            'load("res://multiline_decoy.svg")"""',
+            'var external = custom.load("res://method.svg")',
+            'const THEME = preload(',
+            '    "res://missing theme.tres")',
+            "var texture = load('res://present.svg')",
+            'var dynamic = load("res://" + name)',
+        ]))
+        self.write("present.svg", b"")
+        result = scan(self.root)
+        self.assertEqual((result.exit_code, result.references_checked), (1, 2))
+        self.assertEqual([(item.code, item.line, item.reference_type) for item in result.findings], [
+            ("MISSING_RESOURCE", 7, "gdscript.preload"),
+            ("DYNAMIC_REFERENCE", 10, "gdscript.load"),
+        ])
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

@@ -5,10 +5,15 @@ from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 
 
+from .gdscript import script_declarations
+
+
+SOURCE_SUFFIXES = {".tscn", ".tres", ".gd"}
 EXCLUDED = {".git", ".godot"}
 SCOPE = {
     "engine": "Godot 4",
     "resource_headers": [".tscn", ".tres"],
+    "gdscript_calls": ["load", "preload"],
     "project_settings": ["application/run/main_scene", "application/config/icon", "autoload/*"],
     "excluded_directories": sorted(EXCLUDED),
     "follows_redirections": False,
@@ -235,12 +240,17 @@ def scan(root):
             add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
             return
         result.files_scanned += 1
-        for line, reference, valid, reference_type, uid in declarations(lines, source == project):
+        is_script = source.suffix.lower() == ".gd"
+        entries = script_declarations(lines) if is_script else declarations(lines, source == project)
+        for line, reference, valid, reference_type, uid in entries:
             def report(code, hint, severity="problem", found=None):
                 add(code, source, hint, severity, line, reference, found, reference_type)
 
             if not valid:
-                report("PARSE_ERROR", "Unchecked declaration. Supply a supported quoted Godot resource path.", "error")
+                if is_script:
+                    report("DYNAMIC_REFERENCE", "Supply a single quoted path to analyze this call statically.", "scope")
+                else:
+                    report("PARSE_ERROR", "Unchecked declaration. Supply a supported quoted Godot resource path.", "error")
                 continue
             path = reference.removeprefix("*") if reference_type == "project.autoload" else reference
             if uid is not None:
@@ -274,11 +284,11 @@ def scan(root):
                     directories.append(entry)
             elif stat.S_ISREG(info.st_mode):
                 regular[entry.name] = entry
-                if entry.suffix.lower() in {".tscn", ".tres"}:
+                if entry.suffix.lower() in SOURCE_SUFFIXES:
                     read(entry)
                 if entry.name.endswith(".uid"):
                     sidecars.append(entry)
-            elif entry.suffix.lower() in {".tscn", ".tres"}:
+            elif entry.suffix.lower() in SOURCE_SUFFIXES:
                 add("SKIPPED_SPECIAL_FILE", entry, "Skipped a non-regular file.", "scope")
         for sidecar in sidecars:
             resource = regular.get(sidecar.name.removesuffix(".uid"))

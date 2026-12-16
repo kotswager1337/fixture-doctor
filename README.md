@@ -195,3 +195,7 @@ Check, clone and PR reports retain existing fields and add a nullable `reference
 For paired UID and path declarations, `uid_checks` records match, conflict or insufficient_data with the contributing sidecar paths. Check includes the list at the top level, verify-clone in the resources stage, and review-pr in each commit scan. Schema 2 finding fields remain available. A conflict makes the scan fail. A UID-only declaration remains outside path analysis.
 
 Only adjacent, regular .uid and resource files count as evidence. Commit reviews use that commit's files. The engine's import metadata and .godot cache are outside this check. When a UID is known for a renamed resource, review can report both the missing old path and the UID conflict.
+
+## Static GDScript calls
+
+The scanner checks single-argument bare load and preload calls with a single-quoted or double-quoted literal in .gd files. It ignores comments, ordinary strings and method calls. Dynamic arguments are listed as DYNAMIC_REFERENCE. Symbol shadowing, runtime execution and arbitrary GDScript expressions are outside this lexical check.
