@@ -138,6 +138,26 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(self.cli("baseline", self.root, baseline).returncode, 2)
         self.assertEqual(baseline.read_bytes(), previous)
 
+    def test_check_all_discovers_and_isolates_nested_projects(self):
+        for project in ("examples/demo", "addons/sample"):
+            self.write(f"{project}/project.godot", "config_version=5")
+            self.write(f"{project}/main.tscn", resource("res://player.png"))
+        self.write("examples/demo/player.png", b"")
+        self.write("main.tscn", resource("res://examples/demo/player.png"))
+        command = ("check-all", self.root, "--format", "json")
+        checked = self.cli(*command)
+        self.assertEqual(checked.returncode, 1, checked.stdout)
+        projects = {item["project"]: item for item in json.loads(checked.stdout)["projects"]}
+        self.assertEqual(set(projects), {".", "addons/sample", "examples/demo"})
+        self.assertEqual(projects["."]["files_scanned"], 2)
+        self.assertIn("OTHER_PROJECT_RESOURCE", [item["code"] for item in projects["."]["findings"]])
+        self.assertEqual(projects["addons/sample"]["exit_code"], 1)
+        self.assertEqual(projects["examples/demo"]["exit_code"], 0)
+        config = self.write("fixture-doctor.toml", 'projects = ["examples/demo"]')
+        checked = self.cli(*command, "--config", config)
+        self.assertEqual(checked.returncode, 0, checked.stdout)
+        self.assertEqual(len(json.loads(checked.stdout)["projects"]), 1)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

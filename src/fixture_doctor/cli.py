@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, baseline, clone, graph, review
+from . import __version__, baseline, clone, graph, projects, review
 from .scan import SCOPE, scan
 
 
@@ -81,10 +81,13 @@ def main(argv=None):
     clone.add_command(commands)
     graph.add_command(commands)
     baseline.add_command(commands)
+    projects.add_command(commands)
     review.add_command(commands)
     args = parser.parse_args(argv)
     if args.command == "verify-clone":
         return clone.run_cli(args)
+    if args.command == "check-all":
+        return projects.run_cli(args)
     if args.command == "baseline":
         return baseline.run_cli(args, scan)
     if args.command == "dependents":

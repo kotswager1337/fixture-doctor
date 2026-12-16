@@ -1,5 +1,5 @@
-# Fixture Doctor v0.20.0
+# Fixture Doctor v0.21.0
 
-- Explicitly save known scan findings and report them when checking against a baseline.
-- Fail on added findings, including additional instances of an existing finding.
-- Require a separate baseline creation command and a fresh destination.
+- Discover Godot projects with check-all and report results separately.
+- Select independent projects with an explicit TOML list.
+- Isolate nested res:// namespaces so resources cannot satisfy checks for the wrong project.

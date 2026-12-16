@@ -126,7 +126,7 @@ def decode_path(raw):
     return re.sub(r"\\(.)", lambda match: ESCAPES.get(match[1], match[0]), raw)
 
 
-def check_reference(root, raw, report):
+def check_reference(root, raw, report, *, nested_projects=()):
     path = re.sub(r"\\(.)", lambda match: ESCAPES.get(match[1], match[0]), raw)
     if path.startswith("uid://"):
         report("UID_ONLY", "Supply a res:// file path to check this resource.", "scope")
@@ -186,6 +186,9 @@ def check_reference(root, raw, report):
             if redirected(info):
                 report("REDIRECTED_RESOURCE", "Point to a regular file without using a link or reparse point.")
                 return True
+            if current in nested_projects:
+                report("OTHER_PROJECT_RESOURCE", "Keep this reference within the current Godot project.")
+                return True
             if current.name.casefold() in EXCLUDED and stat.S_ISDIR(info.st_mode):
                 report("EXCLUDED_RESOURCE", "Move the resource outside the excluded directory.", "scope")
                 return False
@@ -201,7 +204,7 @@ def check_reference(root, raw, report):
     return True
 
 
-def scan(root):
+def scan(root, *, nested_projects=()):
     result = Scan()
 
     def add(code, location, hint, severity="problem", line=1, reference="", found=None, reference_type=None):
@@ -267,7 +270,7 @@ def scan(root):
                                                            reference_type))
             if uid is not None:
                 pairs.append((source, line, path, uid))
-            if check_reference(root, path, report):
+            if check_reference(root, path, report, nested_projects=nested_projects):
                 result.references_checked += 1
 
     read(project)
@@ -290,7 +293,9 @@ def scan(root):
             if redirected(info):
                 add("SKIPPED_REDIRECTION", entry, "Skipped a link or reparse point.", "scope")
             elif stat.S_ISDIR(info.st_mode):
-                if entry.name.casefold() in EXCLUDED:
+                if entry in nested_projects:
+                    add("SKIPPED_PROJECT", entry, "Skipped another Godot project's source files.", "scope")
+                elif entry.name.casefold() in EXCLUDED:
                     add("SKIPPED_DIRECTORY", entry, "Skipped a project metadata directory.", "scope")
                 else:
                     directories.append(entry)

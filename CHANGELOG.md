@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0
+
+- Discover Godot projects with check-all and report results separately.
+- Select independent projects with an explicit TOML list.
+- Isolate nested res:// namespaces so resources cannot satisfy checks for the wrong project.
+
 ## 0.20.0
 
 - Explicitly save known scan findings and report them when checking against a baseline.

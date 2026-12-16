@@ -211,3 +211,7 @@ The `impact` list names paths that resolved in the base and are now missing or c
 ## Adopt checks with a baseline
 
 Run `fixture-doctor baseline ./game baseline.json` once. Commit and review the generated file. Use `fixture-doctor check ./game --baseline baseline.json` to show existing problems while failing on new ones. Incomplete scans still exit 2. Matches ignore line numbers and preserve counts of repeated problems. To refresh, create a new baseline file and review its difference before replacing the old file. The check report schema 4 adds an optional baseline section with a classification for each problem index.
+
+## Scan a repository of Godot projects
+
+Run `fixture-doctor check-all . --format json` to discover exact project.godot filenames and get one report per project. To select a subset, pass `--config fixture-doctor.toml` with `projects = ["game", "examples/demo", "addons/sample"]`. Paths are relative to the scanned repository directory. Nested projects have separate res:// namespaces. Exit status is the highest per-project scan code.
