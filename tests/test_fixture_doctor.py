@@ -119,6 +119,25 @@ class FixtureDoctorTest(unittest.TestCase):
             [("main.tscn", 1, "level.tscn"), ("level.tscn", 2, "player.png")],
         ])
 
+    def test_baseline_keeps_existing_visible_and_blocks_new_duplicates(self):
+        missing = resource("res://missing.svg")
+        self.write("scene.tscn", missing)
+        baseline = self.base / "known.json"
+        saved = self.cli("baseline", self.root, baseline)
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        previous = baseline.read_bytes()
+        self.write("scene.tscn", "; shifted\n" + missing)
+        command = ("check", self.root, "--baseline", baseline, "--format", "json")
+        checked = self.cli(*command)
+        self.assertEqual(checked.returncode, 0, checked.stdout)
+        self.assertEqual(json.loads(checked.stdout)["baseline"]["entries"][0]["status"], "existing")
+        self.write("scene.tscn", missing + "\n" + missing)
+        checked = self.cli(*command)
+        self.assertEqual(checked.returncode, 1, checked.stdout)
+        self.assertEqual(json.loads(checked.stdout)["baseline"]["new"], 1)
+        self.assertEqual(self.cli("baseline", self.root, baseline).returncode, 2)
+        self.assertEqual(baseline.read_bytes(), previous)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [
@@ -216,7 +235,7 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(run.returncode, 2, run.stderr)
         self.assertIn("ERROR", run.stdout)
         report = json.loads(report_path.read_text(encoding="utf-8"))
-        self.assertEqual(report["schema_version"], 3)
+        self.assertEqual(report["schema_version"], 4)
         self.assertEqual(report["exit_code"], 2)
         self.assertEqual(report["scope"]["engine"], "Godot 4")
         self.assertEqual(report["counts"], dict(files_scanned=3, references_checked=2,

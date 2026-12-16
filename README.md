@@ -37,7 +37,7 @@ MACHINE_PATH  project.godot:6
 FAIL  2 files scanned, 4 references checked, 3 problems, 0 out of scope.
 ```
 
-The JSON report includes schema version 3, tool version, scan status, exit code, counts, scope, and findings. The destination must be a new file. Missing parent directories are created on request. The report deliberately shows values from source files, which may contain local usernames or paths. Review these values before sharing a report.
+The JSON report includes schema version 4, tool version, scan status, exit code, counts, scope, and findings. The destination must be a new file. Missing parent directories are created on request. The report deliberately shows values from source files, which may contain local usernames or paths. Review these values before sharing a report.
 
 Use `fixture-doctor check "./examples/pass" --format json` to print the same report schema to standard output. The CLI keeps the scan exit codes in JSON mode. If an optional report file cannot be written, the process exits with 2 and explains the write error on standard error. The JSON still contains the scan result.
 
@@ -207,3 +207,7 @@ Run `fixture-doctor dependents ./examples/pass res://assets/player.svg`. The rep
 ## Pull request impact (review schema 4)
 
 The `impact` list names paths that resolved in the base and are now missing or capitalized differently. Each includes the head's direct reference lines and transitive scene chains, including unchanged scenes. A deleted path may be the result of a rename. The report establishes the break at the old path. The earlier review keys and NEW, EXISTING and RESOLVED classifications are retained. The check and clone schemas remain at 3.
+
+## Adopt checks with a baseline
+
+Run `fixture-doctor baseline ./game baseline.json` once. Commit and review the generated file. Use `fixture-doctor check ./game --baseline baseline.json` to show existing problems while failing on new ones. Incomplete scans still exit 2. Matches ignore line numbers and preserve counts of repeated problems. To refresh, create a new baseline file and review its difference before replacing the old file. The check report schema 4 adds an optional baseline section with a classification for each problem index.

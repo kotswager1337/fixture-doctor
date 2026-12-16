@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, clone, graph, review
+from . import __version__, baseline, clone, graph, review
 from .scan import SCOPE, scan
 
 
@@ -69,6 +69,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="Scan a Godot project directory")
     check.add_argument("project", type=Path)
+    check.add_argument("--baseline", type=Path, help="Allow known problems from this file")
     check.add_argument("--report", type=Path, help="Write a JSON report to a new file")
     check.add_argument("--format", choices=("text", "json", "github"), default="text",
                        help="Choose the standard output format (default: text)")
@@ -79,10 +80,13 @@ def main(argv=None):
     check.add_argument("--markdown-summary", type=Path, help="Create a new Markdown summary file")
     clone.add_command(commands)
     graph.add_command(commands)
+    baseline.add_command(commands)
     review.add_command(commands)
     args = parser.parse_args(argv)
     if args.command == "verify-clone":
         return clone.run_cli(args)
+    if args.command == "baseline":
+        return baseline.run_cli(args, scan)
     if args.command == "dependents":
         return graph.run_cli(args, scan)
     if args.command == "review-pr":
@@ -97,6 +101,15 @@ def main(argv=None):
     root = Path(os.path.abspath(args.project))
     result = scan(root)
     exit_code = result.exit_code
+    comparison = None
+    if args.baseline is not None:
+        try:
+            comparison = baseline.classify(result.findings, baseline.read_baseline(args.baseline))
+        except (OSError, ValueError) as error:
+            print(f"BASELINE_ERROR  {error}", file=sys.stderr)
+            return 2
+        if exit_code != 2:
+            exit_code = int(bool(comparison["new"]))
     if args.fail_on_scope and exit_code == 0 and any(item.severity == "scope" for item in result.findings):
         exit_code = 1
     status = {0: "PASS", 1: "FAIL", 2: "ERROR"}[exit_code]
@@ -108,7 +121,7 @@ def main(argv=None):
     }
     if args.format == "json" or args.report is not None:
         report = {
-            "schema_version": 3,
+            "schema_version": 4,
             "tool_version": __version__,
             "status": status,
             "exit_code": exit_code,
@@ -117,6 +130,8 @@ def main(argv=None):
             "findings": [asdict(item) for item in result.findings],
             "uid_checks": result.uid_checks,
         }
+        if comparison is not None:
+            report["baseline"] = comparison
     if args.group_by_code:
         report["finding_codes"] = dict(sorted(Counter(item.code for item in result.findings).items()))
     if args.format == "json":
@@ -127,6 +142,11 @@ def main(argv=None):
         print_summary(status, counts)
     else:
         print_text(result, status, counts)
+
+    if comparison is not None and args.format != "json":
+        print(f"Baseline: {comparison['existing']} existing, {comparison['new']} new.")
+        for item in comparison["entries"]:
+            print(f"{item['status'].upper()}  {item['source']}:{item['line']}  {item['code']}")
 
     if args.report is not None:
         try:

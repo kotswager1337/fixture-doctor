@@ -1,5 +1,5 @@
-# Fixture Doctor v0.19.0
+# Fixture Doctor v0.20.0
 
-- Show direct references and transitive scene chains affected by broken asset paths in a PR.
-- Include unchanged scenes and preserve multiple reference lines in the head.
-- Review schema 4 adds impact while keeping NEW, EXISTING and RESOLVED.
+- Explicitly save known scan findings and report them when checking against a baseline.
+- Fail on added findings, including additional instances of an existing finding.
+- Require a separate baseline creation command and a fresh destination.

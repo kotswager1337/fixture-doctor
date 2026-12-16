@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0
+
+- Explicitly save known scan findings and report them when checking against a baseline.
+- Fail on added findings, including additional instances of an existing finding.
+- Require a separate baseline creation command and a fresh destination.
+
 ## 0.19.0
 
 - Show direct references and transitive scene chains affected by broken asset paths in a PR.
