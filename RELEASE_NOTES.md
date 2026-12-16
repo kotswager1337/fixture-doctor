@@ -1,5 +1,5 @@
-# Fixture Doctor v0.28.0
+# Fixture Doctor v0.29.0
 
-- Provide a first-deployment guide and repeatable installation checks.
-- Verify a missing fresh-clone resource and a PR regression in independent synthetic repositories.
-- Run the two installed-package demos in both configured CI environments.
+- Add a repeatable static corpus of three pinned public Godot demos.
+- Record complete scanner outcomes and distinguish checked projects from synthetic regression fixtures.
+- Preserve the original synthetic missing texture and unchanged-scene PR demos.

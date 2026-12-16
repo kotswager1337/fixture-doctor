@@ -1,0 +1,53 @@
+[
+  {
+    "id": "platformer",
+    "checkout": "compact",
+    "project": "2d/platformer",
+    "repository": "https://github.com/godotengine/godot-demo-projects",
+    "commit": "64e8cd6dd1495acf1dfa1461d632b9b18abeab0e",
+    "expected": {
+      "exit_code": 0,
+      "counts": {
+        "files_scanned": 30,
+        "references_checked": 72,
+        "problems": 0,
+        "out_of_scope": 0
+      },
+      "findings": []
+    }
+  },
+  {
+    "id": "kinematic-character",
+    "checkout": "compact",
+    "project": "3d/kinematic_character",
+    "repository": "https://github.com/godotengine/godot-demo-projects",
+    "commit": "64e8cd6dd1495acf1dfa1461d632b9b18abeab0e",
+    "expected": {
+      "exit_code": 0,
+      "counts": {
+        "files_scanned": 8,
+        "references_checked": 14,
+        "problems": 0,
+        "out_of_scope": 0
+      },
+      "findings": []
+    }
+  },
+  {
+    "id": "physics-platformer",
+    "checkout": "compact",
+    "project": "2d/physics_platformer",
+    "repository": "https://github.com/godotengine/godot-demo-projects",
+    "commit": "64e8cd6dd1495acf1dfa1461d632b9b18abeab0e",
+    "expected": {
+      "exit_code": 0,
+      "counts": {
+        "files_scanned": 16,
+        "references_checked": 41,
+        "problems": 0,
+        "out_of_scope": 0
+      },
+      "findings": []
+    }
+  }
+]

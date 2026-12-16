@@ -8,3 +8,5 @@ include .github/workflows/review-pr.yml
 include examples/compare_local_demo.py
 include examples/benchmark.py
 include examples/release_demos.py
+
+include examples/public_corpus.json examples/run_public_corpus.py
