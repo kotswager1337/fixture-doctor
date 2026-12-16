@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, baseline, clone, export, fixes, graph, local, projects, review, rules, sarif, profile, web, desktop, pack, build_export
+from . import __version__, baseline, clone, export, fixes, graph, local, projects, review, rules, matrix_report, sarif, profile, web, desktop, pack, build_export
 from .scan import SCOPE, scan
 
 
@@ -91,6 +91,7 @@ def main(argv=None):
     fixes.add_command(commands)
     review.add_command(commands)
     rules.add_command(commands)
+    matrix_report.add_command(commands)
     sarif.add_command(commands)
     profile.add_command(commands)
     web.add_command(commands)
@@ -127,6 +128,8 @@ def main(argv=None):
         return profile.run_cli(args)
     if args.command == "sarif":
         return sarif.run_cli(args)
+    if args.command == "matrix-report":
+        return matrix_report.run_cli(args)
     if args.command == "explain":
         return rules.run_cli(args)
     if args.command == "review-pr":

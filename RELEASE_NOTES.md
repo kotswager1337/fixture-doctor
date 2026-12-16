@@ -1,5 +1,4 @@
-# Fixture Doctor v0.45.0
+# Fixture Doctor v0.46.0
 
-- Export check and PR findings as SARIF 2.1.0.
-- Include stable fingerprints and GitHub import instructions.
-- Recognize missing export templates when the Godot editor localizes its diagnostics.
+- Aggregate expected CI jobs across platforms and Godot versions.
+- Mark absent or invalid reports as incomplete and preserve paths to details.

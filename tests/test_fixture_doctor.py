@@ -361,6 +361,17 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(finding["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], "with%20space.tscn")
         self.assertEqual(len(finding["partialFingerprints"]["fixtureDoctorFinding/v1"]), 64)
 
+    def test_matrix_report_marks_missing_job_incomplete(self):
+        job = {"id": "win", "platform": "Windows", "godot": "4.5.1", "report": "ok.json"}
+        expected = [job, {**job, "id": "linux", "platform": "Linux", "report": "missing.json"}]
+        path = self.write("expected.json", json.dumps(expected))
+        self.write("ok.json", '{"exit_code": 0}')
+        checked = self.cli("matrix-report", path)
+        self.assertEqual(checked.returncode, 2, checked.stderr)
+        data = json.loads(checked.stdout)
+        self.assertFalse(data["complete"])
+        self.assertEqual([item["status"] for item in data["jobs"]], ["PASS", "MISSING"])
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [
