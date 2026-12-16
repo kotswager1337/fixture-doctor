@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.0
+
+- Check add-on entry scripts and distinguish active, inactive and unknown status.
+- Keep Autoload detection and statically verify Git-backed add-on configurations.
+
 ## 0.36.0
 
 - Check external buffers and images referenced by glTF JSON.

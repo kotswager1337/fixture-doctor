@@ -272,6 +272,16 @@ class FixtureDoctorTest(unittest.TestCase):
                          ("MISSING_RESOURCE", "gltf.buffers", "res://models/mesh data.bin"))
         self.assertEqual(result.references_checked, 1)
 
+    def test_active_and_inactive_addon_scripts_and_autoload(self):
+        self.write("project.godot", '[editor_plugins]\nenabled=PackedStringArray("res://addons/active/plugin.cfg")'
+                   '\n[autoload]\nRuntime="*res://missing_runtime.gd"')
+        for path in ("active", "inactive"):
+            self.write(f"addons/{path}/plugin.cfg", '[plugin]\nscript="missing.gd"')
+        findings = scan(self.root).findings
+        self.assertEqual([(item.reference_type, item.severity) for item in findings], [
+            ("plugin.active", "problem"), ("plugin.inactive", "scope"), ("project.autoload", "problem"),
+        ])
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

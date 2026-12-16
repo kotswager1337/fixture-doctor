@@ -1,4 +1,4 @@
-# Fixture Doctor v0.36.0
+# Fixture Doctor v0.37.0
 
-- Check external buffers and images referenced by glTF JSON.
-- Treat URI-embedded and buffer-view images as part of the model.
+- Check add-on entry scripts and distinguish active, inactive and unknown status.
+- Keep Autoload detection and statically verify Git-backed add-on configurations.

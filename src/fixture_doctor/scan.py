@@ -216,6 +216,40 @@ def gltf_declarations(lines, parent):
             yield 1, relative_resource(parent, unquote(parsed.path)), True, f"gltf.{field}", None
 
 
+def enabled_plugins(lines):
+    section = None
+    for line in lines:
+        fields = tokens(line.strip())
+        if fields[:1] == ["["]:
+            section = fields[1] if len(fields) == 3 else None
+        elif section == "editor_plugins" and fields[:1] == ["enabled"]:
+            if fields[:4] != ["enabled", "=", "PackedStringArray", "("] or fields[-1:] != [")"]:
+                return None
+            values = fields[4:-1]
+            if values and (len(values) % 2 == 0 or any(not quoted(item) for item in values[::2])
+                           or any(item != "," for item in values[1::2])):
+                return None
+            return {decode_path(item[1:-1]) for item in values[::2]}
+    return set()
+
+
+def plugin_declarations(lines, parent, activity):
+    section = None
+    kind = f"plugin.{activity}"
+    for number, line in enumerate(lines, 1):
+        fields = tokens(line.strip())
+        if fields[:1] == ["["]:
+            section = fields[1] if len(fields) == 3 else None
+        elif section == "plugin" and fields[:1] == ["script"]:
+            if len(fields) != 3 or fields[1] != "=" or not quoted(fields[2]):
+                yield number, line, False, kind, None
+                continue
+            path = fields[2][1:-1]
+            if not path.startswith("res://") and not MACHINE_PATH.match(path):
+                path = relative_resource(parent, path)
+            yield number, path, True, kind, None
+
+
 def decode_path(raw):
     return re.sub(r"\\(.)", lambda match: ESCAPES.get(match[1], match[0]), raw)
 
@@ -337,11 +371,13 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
         add("INVALID_PROJECT", project, hint, "error")
         return result
 
+    enabled = None
     pairs = []
     uid_by_path = {}
     paths_by_uid = defaultdict(list)
 
     def read(source):
+        nonlocal enabled
         try:
             contents = source.read_bytes()
         except OSError as error:
@@ -351,9 +387,13 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
         settings = source == project
         shader = source.suffix.lower() in SHADER_SUFFIXES
         model = source.suffix.lower() == ".gltf"
-        relative_parent = source.parent.relative_to(root).as_posix() if shader or model else None
-        key = (settings, is_script, source.suffix.lower(), relative_parent, contents)
-        if parse_cache is not None and key in parse_cache:
+        relative_source = source.relative_to(root).as_posix()
+        plugin = source.name == "plugin.cfg" and relative_source.startswith("addons/")
+        activity = ("unknown" if enabled is None else
+                    "active" if "res://" + relative_source in enabled else "inactive") if plugin else None
+        relative_parent = source.parent.relative_to(root).as_posix() if shader or model or plugin else None
+        key = (settings, is_script, source.suffix.lower(), relative_parent, activity, contents)
+        if not settings and parse_cache is not None and key in parse_cache:
             entries = parse_cache[key]
         else:
             try:
@@ -363,7 +403,11 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                 line = len(re.findall(rb"\r\n|\r|\n", before_error)) + 1
                 add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
                 return
-            if shader:
+            if settings:
+                enabled = enabled_plugins(lines)
+            if plugin:
+                entries = tuple(plugin_declarations(lines, relative_parent, activity))
+            elif shader:
                 entries = tuple(shader_declarations(lines, relative_parent))
             elif model:
                 entries = tuple(gltf_declarations(lines, relative_parent))
@@ -376,6 +420,9 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
         result.files_scanned += 1
         for line, reference, valid, reference_type, uid in entries:
             def report(code, hint, severity="problem", found=None):
+                if reference_type in {"plugin.inactive", "plugin.unknown"} and severity == "problem":
+                    severity = "scope"
+                    hint += " The add-on is inactive or its activity could not be verified."
                 add(code, source, hint, severity, line, reference, found, reference_type)
 
             if not valid:
@@ -428,7 +475,9 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                     directories.append(entry)
             elif stat.S_ISREG(info.st_mode):
                 regular[entry.name] = entry
-                if entry.suffix.lower() in SOURCE_SUFFIXES:
+                if entry.suffix.lower() in SOURCE_SUFFIXES or (
+                    entry.name == "plugin.cfg" and entry.relative_to(root).parts[0] == "addons"
+                ):
                     read(entry)
                 if entry.name.endswith(".uid"):
                     sidecars.append(entry)

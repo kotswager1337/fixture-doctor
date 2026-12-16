@@ -56,7 +56,8 @@ class CommitTree:
             path.relative_to(project).as_posix(): oid
             for path, (mode, oid) in self.entries.items()
             if MODES[mode] == stat.S_IFREG and path.is_relative_to(project)
-            and (path == project / "project.godot" or path.suffix.lower() in SOURCE_SUFFIXES)
+            and (path == project / "project.godot" or path.suffix.lower() in SOURCE_SUFFIXES
+                 or (path.name == "plugin.cfg" and path.relative_to(project).parts[0] == "addons"))
             and not any(part.casefold() in EXCLUDED for part in path.relative_to(project).parts[:-1])
         }
         sidecars = {
