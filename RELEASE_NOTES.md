@@ -1,4 +1,4 @@
-# Fixture Doctor v0.41.0
+# Fixture Doctor v0.42.0
 
-- Test startup of a trusted desktop export using an explicit readiness line.
-- Distinguish successful start, early exit, nonzero exit and timeout.
+- Host the trusted Web export on loopback and probe Chromium startup.
+- Wait for a configured readiness flag and report missing files and browser errors.

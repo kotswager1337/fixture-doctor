@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.42.0
+
+- Host the trusted Web export on loopback and probe Chromium startup.
+- Wait for a configured readiness flag and report missing files and browser errors.
+
 ## 0.41.0
 
 - Test startup of a trusted desktop export using an explicit readiness line.
