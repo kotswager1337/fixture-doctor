@@ -1,5 +1,5 @@
-# Fixture Doctor v0.26.0
+# Fixture Doctor v0.27.0
 
-- Reuse directory entry lookups within a scan.
-- Reuse identical source declarations and Git blobs within a single review.
-- Record a repeatable comparison against the prior release and against cache-disabled runs.
+- Preview deterministic path and capitalization fixes as a unified diff.
+- Explain the exact filesystem match or exclusive sidecar evidence behind a suggestion.
+- Leave ambiguous cases and project sources as they are.

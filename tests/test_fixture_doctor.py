@@ -184,6 +184,31 @@ class FixtureDoctorTest(unittest.TestCase):
         unchecked = self.cli("check-export", self.root, "--preset", "Selected")
         self.assertEqual(unchecked.returncode, 2, unchecked.stdout)
 
+    def test_suggest_fixes_previews_only_verified_spelling_and_uid_target(self):
+        self.write("assets/player.svg", b"")
+        self.write("assets/helper.gd", "extends Node\n")
+        self.write("assets/helper.gd.uid", "uid://helper\n")
+        scene = self.write("scene.tscn", "\r\n".join([
+            resource("res://assets/Player.svg"),
+            resource("res://assets/old.gd", 'uid="uid://helper"'),
+            resource("res://unknown.svg"),
+            '',
+        ]))
+        original = scene.read_bytes()
+        fixed = self.cli("suggest-fixes", self.root)
+        self.assertEqual(fixed.returncode, 0, fixed.stderr)
+        self.assertIn("+++ b/scene.tscn", fixed.stdout)
+        self.assertIn('path="res://assets/player.svg"', fixed.stdout)
+        self.assertIn('path="res://assets/helper.gd"', fixed.stdout)
+        self.assertIn("Exact spelling verified", fixed.stderr)
+        self.assertIn("declared UID", fixed.stderr)
+        self.assertEqual(scene.read_bytes(), original)
+        self.write("assets/another.gd", "extends Node\n")
+        self.write("assets/another.gd.uid", "uid://helper\n")
+        ambiguous = self.cli("suggest-fixes", self.root)
+        self.assertNotIn('path="res://assets/helper.gd"', ambiguous.stdout)
+        self.assertEqual(scene.read_bytes(), original)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

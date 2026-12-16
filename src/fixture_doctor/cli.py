@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, baseline, clone, export, graph, local, projects, review
+from . import __version__, baseline, clone, export, fixes, graph, local, projects, review
 from .scan import SCOPE, scan
 
 
@@ -84,10 +84,13 @@ def main(argv=None):
     projects.add_command(commands)
     local.add_command(commands)
     export.add_command(commands)
+    fixes.add_command(commands)
     review.add_command(commands)
     args = parser.parse_args(argv)
     if args.command == "verify-clone":
         return clone.run_cli(args)
+    if args.command == "suggest-fixes":
+        return fixes.run_cli(args)
     if args.command == "check-export":
         return export.run_cli(args)
     if args.command == "compare-local":

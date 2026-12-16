@@ -232,3 +232,7 @@ The report always marks export_executed as false. To verify an actual export, ru
 
 For a copyable, public-repository PR setup and branch protection steps, see [Install the PR check](docs/GITHUB_ACTIONS.md).
 - [Repeatable performance benchmark](docs/PERFORMANCE.md)
+
+## Preview path fixes
+
+Run `fixture-doctor suggest-fixes ./game`. The diff appears on standard output and the justification on standard error. The preview can correct uniquely verified file casing or an old missing path when one regular sidecar-backed resource has the declared UID. Ambiguous case collisions, uncertain source locations, and multiple UID candidates produce no edit. Review the diff before applying it with Git or an editor. The command never writes source files.
