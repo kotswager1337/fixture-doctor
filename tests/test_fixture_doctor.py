@@ -107,6 +107,18 @@ class FixtureDoctorTest(unittest.TestCase):
             ("DYNAMIC_REFERENCE", 10, "gdscript.load"),
         ])
 
+    def test_dependents_command_transitive_chain_and_cycle(self):
+        self.write("main.tscn", resource("res://level.tscn"))
+        self.write("level.tscn", resource("res://main.tscn") + "\n" + resource("res://player.png"))
+        command = self.cli("dependents", self.root, "res://player.png", "--format", "json")
+        self.assertEqual(command.returncode, 0, command.stderr)
+        chains = json.loads(command.stdout)["chains"]
+        self.assertEqual([[(edge["source"], edge["line"], edge["target"]) for edge in chain]
+                          for chain in chains], [
+            [("level.tscn", 2, "player.png")],
+            [("main.tscn", 1, "level.tscn"), ("level.tscn", 2, "player.png")],
+        ])
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

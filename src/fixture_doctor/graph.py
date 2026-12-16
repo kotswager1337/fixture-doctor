@@ -1,0 +1,78 @@
+import json
+import os
+import sys
+from collections import defaultdict, deque
+from dataclasses import asdict, dataclass
+from pathlib import Path, PurePosixPath
+
+
+@dataclass(frozen=True)
+class Reference:
+    source: str
+    line: int
+    target: str
+    reference_type: str
+
+
+def resource_name(value):
+    path = value.removeprefix("res://")
+    parts = path.split("/")
+    if any(part in {"", ".", ".."} for part in parts) or "\\" in path:
+        raise ValueError("Provide a project-relative resource path without empty or dot segments.")
+    if PurePosixPath(path).is_absolute() or ":" in path:
+        raise ValueError("Provide a project-relative resource path.")
+    return path
+
+
+def dependency_chains(references, target):
+    incoming = defaultdict(list)
+    for reference in sorted(references, key=lambda edge: (edge.source, edge.line, edge.target)):
+        incoming[reference.target].append(reference)
+    next_edge = {target: None}
+    pending = deque([target])
+    while pending:
+        for reference in incoming[pending.popleft()]:
+            if reference.source in next_edge:
+                continue
+            next_edge[reference.source] = reference
+            pending.append(reference.source)
+
+    for source in sorted(next_edge.keys() - {target}):
+        chain = []
+        edge = next_edge[source]
+        while edge is not None:
+            chain.append(edge)
+            edge = next_edge[edge.target]
+        yield chain
+
+
+def add_command(commands):
+    parser = commands.add_parser("dependents", help="Find direct and transitive static resource dependents")
+    parser.add_argument("project", type=Path)
+    parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+
+
+def run_cli(args, scan):
+    try:
+        target = resource_name(args.resource)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 2
+    result = scan(Path(os.path.abspath(args.project)))
+    chains = list(dependency_chains(result.references, target))
+    complete = result.exit_code != 2
+    if args.format == "json":
+        report = {"schema_version": 1, "target": target, "complete": complete,
+                  "chains": [[asdict(edge) for edge in chain] for chain in chains],
+                  "limitations": "Static references only. One shortest chain per dependent."}
+        print(json.dumps(report, ensure_ascii=True, indent=2))
+    else:
+        for chain in chains:
+            print(" -> ".join([f"{edge.source}:{edge.line}" for edge in chain] + [target]))
+        print(f"{len(chains)} dependent file(s). Static references only. One shortest chain per dependent.")
+        if not complete:
+            for finding in result.findings:
+                if finding.severity == "error":
+                    print(f"{finding.source}:{finding.line} {finding.code} {finding.hint}", file=sys.stderr)
+    return 0 if complete else 2

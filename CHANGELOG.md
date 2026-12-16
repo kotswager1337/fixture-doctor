@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0
+
+- Add dependents for direct and transitive static resource relationships.
+- Show a shortest reference chain and a source line at each step.
+- Traverse cycles once and report partial results when a source cannot be analyzed.
+
 ## 0.17.0
 
 - Check literal paths in bare GDScript load and preload calls, including multiline calls.

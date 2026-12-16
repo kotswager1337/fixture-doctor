@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, clone, review
+from . import __version__, clone, graph, review
 from .scan import SCOPE, scan
 
 
@@ -78,10 +78,13 @@ def main(argv=None):
     check.add_argument("--annotations-limit", type=int, help="Limit GitHub annotations without changing the result")
     check.add_argument("--markdown-summary", type=Path, help="Create a new Markdown summary file")
     clone.add_command(commands)
+    graph.add_command(commands)
     review.add_command(commands)
     args = parser.parse_args(argv)
     if args.command == "verify-clone":
         return clone.run_cli(args)
+    if args.command == "dependents":
+        return graph.run_cli(args, scan)
     if args.command == "review-pr":
         return review.run_cli(args, escape_annotation)
 

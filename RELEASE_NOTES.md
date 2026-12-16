@@ -1,5 +1,5 @@
-# Fixture Doctor v0.17.0
+# Fixture Doctor v0.18.0
 
-- Check literal paths in bare GDScript load and preload calls, including multiline calls.
-- Ignore call-shaped text in comments, ordinary strings and multiline strings.
-- Mark dynamic arguments outside static analysis.
+- Add dependents for direct and transitive static resource relationships.
+- Show a shortest reference chain and a source line at each step.
+- Traverse cycles once and report partial results when a source cannot be analyzed.

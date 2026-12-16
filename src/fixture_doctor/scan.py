@@ -6,6 +6,7 @@ from pathlib import Path, PureWindowsPath
 
 
 from .gdscript import script_declarations
+from .graph import Reference, resource_name
 
 
 SOURCE_SUFFIXES = {".tscn", ".tres", ".gd"}
@@ -46,6 +47,7 @@ class Scan:
     references_checked: int = 0
     findings: list[Finding] = field(default_factory=list)
     uid_checks: list[dict] = field(default_factory=list)
+    references: list[Reference] = field(default_factory=list)
 
     @property
     def exit_code(self):
@@ -253,6 +255,16 @@ def scan(root):
                     report("PARSE_ERROR", "Unchecked declaration. Supply a supported quoted Godot resource path.", "error")
                 continue
             path = reference.removeprefix("*") if reference_type == "project.autoload" else reference
+            decoded = decode_path(path)
+            if decoded.startswith("res://"):
+                try:
+                    target = resource_name(decoded)
+                except ValueError:
+                    pass
+                else:
+                    if not any(part.casefold() in EXCLUDED for part in target.split("/")[:-1]):
+                        result.references.append(Reference(source.relative_to(root).as_posix(), line, target,
+                                                           reference_type))
             if uid is not None:
                 pairs.append((source, line, path, uid))
             if check_reference(root, path, report):

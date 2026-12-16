@@ -199,3 +199,7 @@ Only adjacent, regular .uid and resource files count as evidence. Commit reviews
 ## Static GDScript calls
 
 The scanner checks single-argument bare load and preload calls with a single-quoted or double-quoted literal in .gd files. It ignores comments, ordinary strings and method calls. Dynamic arguments are listed as DYNAMIC_REFERENCE. Symbol shadowing, runtime execution and arbitrary GDScript expressions are outside this lexical check.
+
+## Static dependency graph
+
+Run `fixture-doctor dependents ./examples/pass res://assets/player.svg`. The report shows a shortest chain per direct or transitive dependent, including the line of each reference. It follows declarations in the static scanner's scope, including references to missing targets. Cycles are visited once. Dynamic loading, UID aliases and noncanonical paths are outside the graph. Use `--format json` for structured chains.
