@@ -1,4 +1,4 @@
-# Fixture Doctor v0.40.0
+# Fixture Doctor v0.41.0
 
-- Inventory ZIP export packages and hash each member.
-- Confirm source mappings from Godot sidecars when the target is present.
+- Test startup of a trusted desktop export using an explicit readiness line.
+- Distinguish successful start, early exit, nonzero exit and timeout.

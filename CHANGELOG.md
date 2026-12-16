@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.41.0
+
+- Test startup of a trusted desktop export using an explicit readiness line.
+- Distinguish successful start, early exit, nonzero exit and timeout.
+
 ## 0.40.0
 
 - Inventory ZIP export packages and hash each member.

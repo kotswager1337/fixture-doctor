@@ -1,0 +1,96 @@
+import json
+import os
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+
+def stop_process(process):
+    if os.name == "nt":
+        if process.poll() is not None:
+            return
+        command = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "taskkill.exe"
+        try:
+            subprocess.run([str(command), "/F", "/T", "/PID", str(process.pid)],
+                           capture_output=True, timeout=5, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    if process.poll() is None:
+        process.kill()
+    process.wait(timeout=5)
+
+
+def run_desktop(args):
+    result = {"schema_version": 1, "status": "ERROR", "reason": None, "exit_code": 2, "process_exit_code": None}
+    if not args.ready.strip() or args.timeout <= 0 or "\r" in args.ready or "\n" in args.ready:
+        return {**result, "reason": "invalid_readiness_or_timeout"}
+    file = args.executable.resolve(strict=False)
+    if not file.is_file():
+        return {**result, "reason": "executable_missing"}
+    try:
+        with tempfile.TemporaryDirectory(prefix="fixture-doctor-desktop-") as directory:
+            scratch = Path(directory)
+            log = scratch / "desktop.log"
+            work = scratch / "work"
+            if args.bundle:
+                bundle = args.bundle.resolve(strict=True)
+                relative = file.relative_to(bundle)
+                shutil.copytree(bundle, work)
+                file = work / relative
+            else:
+                work.mkdir()
+            with log.open("wb") as stream, log.open("rb") as reader:
+                process = subprocess.Popen([str(file), *args.argument], cwd=work,
+                                           stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
+                                           start_new_session=os.name != "nt")
+                deadline = time.monotonic() + args.timeout
+                try:
+                    pending = b""
+                    while True:
+                        block = reader.read(65536)
+                        data = pending + block
+                        portions = data.split(b"\n")
+                        pending = portions.pop()
+                        code = process.poll()
+                        if code is not None and not block and pending:
+                            portions.append(pending)
+                            pending = b""
+                        if any(line.rstrip(b"\r").decode("utf-8", errors="replace") == args.ready for line in portions):
+                            return {**result, "status": "PASS", "reason": "ready", "exit_code": 0}
+                        if code is not None and not block:
+                            return {**result, "status": "FAIL", "reason": "crash" if code else "exited_before_ready",
+                                    "exit_code": 1, "process_exit_code": code}
+                        if time.monotonic() >= deadline:
+                            return {**result, "status": "FAIL", "reason": "timeout", "exit_code": 1}
+                        if len(pending) > 65536:
+                            pending = b""
+                        if not block:
+                            time.sleep(0.05)
+                finally:
+                    stop_process(process)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        return {**result, "reason": "execution_error", "detail": str(error)}
+
+
+def add_command(commands):
+    parser = commands.add_parser("test-desktop", help="Wait for a readiness line from a trusted desktop export")
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("--bundle", type=Path, help="Copy this complete bundle and run its executable from the copy")
+    parser.add_argument("--argument", action="append", default=[], help="Pass one program argument; use --argument=VALUE")
+    parser.add_argument("--ready", required=True, help="Exact readiness line emitted on stdout or stderr")
+    parser.add_argument("--timeout", type=float, default=30)
+    parser.add_argument("--trusted", required=True, action="store_true")
+
+
+def run_cli(args):
+    report = run_desktop(args)
+    print(json.dumps(report, ensure_ascii=True, indent=2))
+    return report["exit_code"]

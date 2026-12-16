@@ -323,6 +323,19 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(report["mappings"][0]["status"], "confirmed")
         self.assertEqual(report["unknown_mappings"], [".godot/unknown.bin"])
 
+    def test_desktop_probe_distinguishes_ready_exit_crash_and_timeout(self):
+        command = ("test-desktop", sys.executable, "--trusted", "--ready", "READY", "--argument=-c")
+        for code, reason in [
+            ("print('READY', flush=True)", "ready"),
+            ("pass", "exited_before_ready"),
+            ("raise SystemExit(4)", "crash"),
+            ("import time; time.sleep(20)", "timeout"),
+        ]:
+            with self.subTest(reason=reason):
+                timeout = "1" if reason == "timeout" else "10"
+                result = self.cli(*command, "--timeout", timeout, "--argument=" + code)
+                self.assertEqual(json.loads(result.stdout)["reason"], reason)
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [
