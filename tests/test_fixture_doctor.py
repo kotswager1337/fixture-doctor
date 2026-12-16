@@ -183,7 +183,7 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(run.returncode, 2, run.stderr)
         self.assertIn("ERROR", run.stdout)
         report = json.loads(report_path.read_text(encoding="utf-8"))
-        self.assertEqual(report["schema_version"], 2)
+        self.assertEqual(report["schema_version"], 3)
         self.assertEqual(report["exit_code"], 2)
         self.assertEqual(report["scope"]["engine"], "Godot 4")
         self.assertEqual(report["counts"], dict(files_scanned=3, references_checked=2,

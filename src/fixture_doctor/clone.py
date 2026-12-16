@@ -291,7 +291,7 @@ def verify(args, *, local_remote=None):
     """Run the same pipeline for GitHub and for injected local remotes in tests."""
     stages = {name: {"status": "SKIPPED"} for name in STAGES}
     report = {
-        "schema_version": 2, "tool_version": __version__, "repository": args.repository,
+        "schema_version": 3, "tool_version": __version__, "repository": args.repository,
         "requested_ref": args.ref, "commit": None, "project_dir": args.project_dir,
         "godot_version": None, "startup_frame_limit": FRAMES, "stages": stages,
         "status": "ERROR", "exit_code": 2, "reason": None,
@@ -330,7 +330,7 @@ def verify(args, *, local_remote=None):
             root = project_path(clone, parts)
             result = scan(root)
             stages[name].update(files_scanned=result.files_scanned, references_checked=result.references_checked,
-                                findings=[asdict(item) for item in result.findings])
+                                findings=[asdict(item) for item in result.findings], uid_checks=result.uid_checks)
             if result.exit_code:
                 raise VerificationError("Static resource analysis found problems or could not complete.",
                                         result.exit_code)

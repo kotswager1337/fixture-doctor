@@ -1,6 +1,5 @@
-# Fixture Doctor v0.15.0
+# Fixture Doctor v0.16.0
 
-- Show the source line and declaration type for checked references with findings.
-- Label malformed resource declarations as unchecked and preserve incomplete exit code 2.
-- Report schema 2 adds the nullable reference_type field to scan findings.
-- Cover Unicode, whitespace, inline comments and malformed headers across project.godot, scenes and resources.
+- Compare external resource UID/path pairs to static sidecar evidence from the scanned tree.
+- Distinguish a confirmed match, a conflict, and missing evidence without Godot cache.
+- Report schema 3 adds uid_checks with source lines, sidecar paths and status.

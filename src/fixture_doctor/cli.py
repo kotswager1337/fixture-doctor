@@ -20,6 +20,8 @@ def print_text(result, status, counts):
         if item.found:
             print(f"  Found:     {item.found}")
         print(f"  Hint:      {item.hint}")
+    for item in result.uid_checks:
+        print(f"UID {item['status']}  {item['source']}:{item['line']}  {item['uid']}  {item['path']}")
     print_summary(status, counts)
 
 
@@ -103,13 +105,14 @@ def main(argv=None):
     }
     if args.format == "json" or args.report is not None:
         report = {
-            "schema_version": 2,
+            "schema_version": 3,
             "tool_version": __version__,
             "status": status,
             "exit_code": exit_code,
             "counts": counts,
             "scope": SCOPE,
             "findings": [asdict(item) for item in result.findings],
+            "uid_checks": result.uid_checks,
         }
     if args.group_by_code:
         report["finding_codes"] = dict(sorted(Counter(item.code for item in result.findings).items()))

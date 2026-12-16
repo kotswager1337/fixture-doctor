@@ -1,5 +1,6 @@
 import re
 import stat
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 
@@ -11,11 +12,13 @@ SCOPE = {
     "project_settings": ["application/run/main_scene", "application/config/icon", "autoload/*"],
     "excluded_directories": sorted(EXCLUDED),
     "follows_redirections": False,
+    "uid_evidence": "tracked or local .uid sidecars beside regular resources",
 }
 RESOURCE_HEADER = re.compile(r"^\[\s*ext_resource\b")
 TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[\w/]+|[^\s]')
 SETTING = re.compile(r"^(run/main_scene|config/icon)(?![\w/])\s*=\s*(.*)$")
 ESCAPES = {"\\": "\\", '"': '"', "n": "\n", "r": "\r", "t": "\t"}
+UID = re.compile(r"uid://[a-z0-9]+")
 MACHINE_PATH = re.compile(r"^(?:[a-zA-Z]:|[/\\])")
 WINDOWS_FORBIDDEN = re.compile(r'[<>:"\\|?*\x00-\x1f]')
 
@@ -37,6 +40,7 @@ class Scan:
     files_scanned: int = 0
     references_checked: int = 0
     findings: list[Finding] = field(default_factory=list)
+    uid_checks: list[dict] = field(default_factory=list)
 
     @property
     def exit_code(self):
@@ -77,19 +81,19 @@ def declarations(lines, settings):
                 if parts:
                     valid = (len(parts) == 3 and parts[0].isidentifier() and parts[1] == "="
                              and quoted(parts[2]) and bool(parts[2][1:-1].removeprefix("*")))
-                    yield number, parts[2][1:-1] if valid else line, valid, "project.autoload"
+                    yield number, parts[2][1:-1] if valid else line, valid, "project.autoload", None
                 continue
             match = SETTING.match(line) if section == "application" else None
             if match:
                 parts = tokens(match[2])
                 if len(parts) == 1 and quoted(parts[0]):
-                    yield number, parts[0][1:-1], True, f"project.{match[1]}"
+                    yield number, parts[0][1:-1], True, f"project.{match[1]}", None
                 else:
-                    yield number, line, False, f"project.{match[1]}"
+                    yield number, line, False, f"project.{match[1]}", None
             elif section == "application":
                 key = re.match(r"^(run/main_scene|config/icon)(?![\w/])", line)
                 if key:
-                    yield number, line, False, f"project.{key[1]}"
+                    yield number, line, False, f"project.{key[1]}", None
             continue
 
         if not RESOURCE_HEADER.match(line):
@@ -105,9 +109,14 @@ def declarations(lines, settings):
                 break
             values[key] = value[1:-1]
         if valid and ("path" in values or values.get("uid", "").startswith("uid://")):
-            yield number, values.get("path", values.get("uid")), True, "ext_resource"
+            uid = values.get("uid") if "path" in values else None
+            yield number, values.get("path", values.get("uid")), True, "ext_resource", uid
         else:
-            yield number, line, False, "ext_resource"
+            yield number, line, False, "ext_resource", None
+
+
+def decode_path(raw):
+    return re.sub(r"\\(.)", lambda match: ESCAPES.get(match[1], match[0]), raw)
 
 
 def check_reference(root, raw, report):
@@ -208,6 +217,10 @@ def scan(root):
         add("INVALID_PROJECT", project, hint, "error")
         return result
 
+    pairs = []
+    uid_by_path = {}
+    paths_by_uid = defaultdict(list)
+
     def read(source):
         try:
             contents = source.read_bytes()
@@ -222,7 +235,7 @@ def scan(root):
             add("READ_ERROR", source, "Save this source as UTF-8.", "error", line)
             return
         result.files_scanned += 1
-        for line, reference, valid, reference_type in declarations(lines, source == project):
+        for line, reference, valid, reference_type, uid in declarations(lines, source == project):
             def report(code, hint, severity="problem", found=None):
                 add(code, source, hint, severity, line, reference, found, reference_type)
 
@@ -230,6 +243,8 @@ def scan(root):
                 report("PARSE_ERROR", "Unchecked declaration. Supply a supported quoted Godot resource path.", "error")
                 continue
             path = reference.removeprefix("*") if reference_type == "project.autoload" else reference
+            if uid is not None:
+                pairs.append((source, line, path, uid))
             if check_reference(root, path, report):
                 result.references_checked += 1
 
@@ -242,6 +257,8 @@ def scan(root):
         except OSError as error:
             add("READ_ERROR", directory, error.strerror or "The directory could not be listed.", "error")
             continue
+        regular = {}
+        sidecars = []
         for entry in entries:
             try:
                 info = entry.lstat()
@@ -255,10 +272,45 @@ def scan(root):
                     add("SKIPPED_DIRECTORY", entry, "Skipped a project metadata directory.", "scope")
                 else:
                     directories.append(entry)
-            elif entry.suffix.lower() in {".tscn", ".tres"}:
-                if stat.S_ISREG(info.st_mode):
+            elif stat.S_ISREG(info.st_mode):
+                regular[entry.name] = entry
+                if entry.suffix.lower() in {".tscn", ".tres"}:
                     read(entry)
-                else:
-                    add("SKIPPED_SPECIAL_FILE", entry, "Skipped a non-regular file.", "scope")
+                if entry.name.endswith(".uid"):
+                    sidecars.append(entry)
+            elif entry.suffix.lower() in {".tscn", ".tres"}:
+                add("SKIPPED_SPECIAL_FILE", entry, "Skipped a non-regular file.", "scope")
+        for sidecar in sidecars:
+            resource = regular.get(sidecar.name.removesuffix(".uid"))
+            if resource is None:
+                continue
+            try:
+                uid = sidecar.read_bytes().decode("utf-8-sig").strip()
+            except (OSError, UnicodeDecodeError):
+                continue
+            if UID.fullmatch(uid):
+                path = "res://" + resource.relative_to(root).as_posix()
+                uid_by_path[path] = uid
+                paths_by_uid[uid].append(path)
+
+    for source, line, raw, uid in sorted(pairs, key=lambda pair: (pair[0].relative_to(root), pair[1])):
+        path = decode_path(raw)
+        declared_uid = uid_by_path.get(path)
+        mapped_paths = sorted(paths_by_uid.get(uid, ()))
+        segments = path.removeprefix("res://").split("/")
+        if not path.startswith("res://") or any(part in {"", ".", ".."} for part in segments) or not UID.fullmatch(uid):
+            status = "insufficient_data"
+        elif (declared_uid is not None and declared_uid != uid) or any(candidate != path for candidate in mapped_paths):
+            status = "conflict"
+            add("UID_CONFLICT", source, f"Committed or local UID evidence differs for {uid!r}.",
+                line=line, reference=raw, reference_type="ext_resource")
+        elif declared_uid == uid:
+            status = "match"
+        else:
+            status = "insufficient_data"
+        result.uid_checks.append({
+            "source": source.relative_to(root).as_posix(), "line": line, "path": raw,
+            "uid": uid, "status": status, "sidecar_uid": declared_uid, "uid_paths": mapped_paths,
+        })
     result.findings.sort(key=lambda item: (item.source, item.line, item.code))
     return result

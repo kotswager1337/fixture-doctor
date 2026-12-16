@@ -112,7 +112,7 @@ def findings_by_group(base, head, renames, base_root):
 
 def review(project, base, head):
     report = {
-        "schema_version": 2, "tool_version": __version__, "project_dir": None,
+        "schema_version": 3, "tool_version": __version__, "project_dir": None,
         "base_commit": None, "head_commit": None, "requested_base": base, "requested_head": head,
         "scope": {
             **SCOPE,
@@ -140,7 +140,7 @@ def review(project, base, head):
                 incomplete = [asdict(item) for item in result.findings if item.severity == "error"]
                 report["scans"][side] = {
                     "files_scanned": result.files_scanned, "references_checked": result.references_checked,
-                    "errors": incomplete, "observed_problems": [asdict(item) for item in problems[side]],
+                    "uid_checks": result.uid_checks, "errors": incomplete, "observed_problems": [asdict(item) for item in problems[side]],
                 }
                 report["out_of_scope"][side] = [asdict(item) for item in result.findings if item.severity == "scope"]
                 if incomplete or tree.read_error:

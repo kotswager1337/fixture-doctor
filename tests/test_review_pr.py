@@ -57,6 +57,28 @@ class ReviewTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     repository_project(Path(external) / "RemovedProject")
 
+    def test_committed_uid_sidecar_tracks_resource_rename_without_cache(self):
+        script = self.project / "assets/helper.gd"
+        script.write_text("extends Node\n", encoding="utf-8")
+        sidecar = script.with_suffix(".gd.uid")
+        sidecar.write_text("uid://example\n", encoding="utf-8")
+        scene_path = self.project / "scenes/uid.tscn"
+        scene_path.write_text('[ext_resource path="res://assets/helper.gd" uid="uid://example"]\n'
+                              '[ext_resource path="res://assets/hospital_wall.svg" uid="uid://unknown"]\n',
+                              encoding="utf-8")
+        base = self.commit()
+        script.rename(script.with_name("renamed.gd"))
+        sidecar.rename(sidecar.with_name("renamed.gd.uid"))
+        head = self.commit()
+        self.assertFalse((self.project / ".godot").exists())
+        result = review(self.project, base, head)
+        self.assertEqual([item["status"] for item in result["scans"]["base"]["uid_checks"]],
+                         ["match", "insufficient_data"])
+        self.assertEqual([item["status"] for item in result["scans"]["head"]["uid_checks"]],
+                         ["conflict", "insufficient_data"])
+        self.assertEqual(result["scans"]["head"]["uid_checks"][0]["uid_paths"], ["res://assets/renamed.gd"])
+        self.assertIn("UID_CONFLICT", [item["code"] for item in result["new"]])
+
     def test_merge_and_restoration(self):
         self.assertEqual(git(self.root, "rev-parse", self.failed_commit + "^1"), self.base)
         self.assertEqual(git(self.root, "diff", "--name-only", self.base, self.failed_commit, "--",

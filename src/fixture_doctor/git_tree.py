@@ -59,7 +59,12 @@ class CommitTree:
             and (path == project / "project.godot" or path.suffix.lower() in {".tscn", ".tres"})
             and not any(part.casefold() in EXCLUDED for part in path.relative_to(project).parts[:-1])
         }
-        ids = sorted(set(self.sources.values()))
+        sidecars = {
+            oid for path, (mode, oid) in self.entries.items()
+            if MODES[mode] == stat.S_IFREG and path.is_relative_to(project) and path.name.endswith(".uid")
+            and not any(part.casefold() in EXCLUDED for part in path.relative_to(project).parts[:-1])
+        }
+        ids = sorted(set(self.sources.values()) | sidecars)
         self.read_error = None
         if ids:
             try:

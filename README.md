@@ -37,7 +37,7 @@ MACHINE_PATH  project.godot:6
 FAIL  2 files scanned, 4 references checked, 3 problems, 0 out of scope.
 ```
 
-The JSON report includes schema version 2, tool version, scan status, exit code, counts, scope, and findings. The destination must be a new file. Missing parent directories are created on request. The report deliberately shows values from source files, which may contain local usernames or paths. Review these values before sharing a report.
+The JSON report includes schema version 3, tool version, scan status, exit code, counts, scope, and findings. The destination must be a new file. Missing parent directories are created on request. The report deliberately shows values from source files, which may contain local usernames or paths. Review these values before sharing a report.
 
 Use `fixture-doctor check "./examples/pass" --format json` to print the same report schema to standard output. The CLI keeps the scan exit codes in JSON mode. If an optional report file cannot be written, the process exits with 2 and explains the write error on standard error. The JSON still contains the scan result.
 
@@ -45,7 +45,7 @@ Use `fixture-doctor check "./examples/pass" --format json` to print the same rep
 
 | Declaration | Behavior |
 | --- | --- |
-| Single-line `[ext_resource ...]` header in a UTF-8 `.tscn` or `.tres` | Checks the quoted `path` attribute. If both `uid` and `path` are present, uses `path`. |
+| Single-line `[ext_resource ...]` header in a UTF-8 `.tscn` or `.tres` | Checks the quoted `path` attribute. If both `uid` and `path` are present, checks their agreement where sidecar evidence is available. |
 | `run/main_scene` and `config/icon` in the `[application]` section of `project.godot` | Checks the quoted setting value. |
 | Quoted entries under `[autoload]` in `project.godot` | Checks script and scene file paths, with or without the leading singleton marker `*`. Findings keep the original setting value. [Godot autoload documentation](https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html) |
 | Explicit `res://` path | Inspects each directory entry for exact casing and reports ambiguous case-folded matches. The target must be a regular file. Traversal outside the project and through links or reparse points is reported. |
@@ -55,7 +55,7 @@ Use `fixture-doctor check "./examples/pass" --format json` to print the same rep
 
 Supply a directory containing `project.godot` through an unredirected path. The scan descends into subdirectories and lists skipped `.git` and `.godot` directories, links, reparse points, and non-regular scene or resource files. The line number is 1 for findings about an entry itself. The scanner accepts LF and CRLF, and ignores paths in comments, node properties and unrelated settings.
 
-Binary resources can be targets. Their contents, script-generated paths, UID resolution, resource imports and Godot runtime behavior are outside the static scan's scope. A static PASS means that the scan found no problems in the supported references.
+Binary resources can be targets. Their contents, script-generated paths, engine UID resolution, resource imports and Godot runtime behavior are outside the static scan's scope. A static PASS means that the scan found no problems in the supported references.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -72,7 +72,7 @@ fixture-doctor verify-clone https://github.com/OWNER/REPO.git --ref v0.1.0
 fixture-doctor verify-clone https://github.com/OWNER/REPO.git --ref main --project-dir examples/platformer --godot godot --report artifacts/clone-report.json
 ```
 
-Use a branch, a tag or a full commit SHA. Use `refs/heads/NAME` or `refs/tags/NAME` to disambiguate a shared name. Omit `--ref` to verify the remote default branch. The report records the resolved commit, even when a branch or tag is supplied. The project directory defaults to the root and must stay within the clone. The optional JSON report uses schema version 2 and requires a new destination. It contains each stage's status and diagnostics, the requested ref, resolved commit, project directory, and detected Godot version when available.
+Use a branch, a tag or a full commit SHA. Use `refs/heads/NAME` or `refs/tags/NAME` to disambiguate a shared name. Omit `--ref` to verify the remote default branch. The report records the resolved commit, even when a branch or tag is supplied. The project directory defaults to the root and must stay within the clone. The optional JSON report uses schema version 3 and requires a new destination. It contains each stage's status and diagnostics, the requested ref, resolved commit, project directory, and detected Godot version when available.
 
 **Only run this command on trusted commits and dependencies.** Both import and runtime can execute project code, including editor plugins, scripts and native extensions. In CI, use an isolated runner or container without secrets or credentials. Git fetches over HTTPS without credential helpers or prompts. Submodule remotes must be reachable over HTTPS.
 
@@ -122,7 +122,7 @@ Git resolves both refs to full commit IDs. Fixture Doctor reads committed paths 
 
 The review uses Git rename detection within the selected project. It accepts a uniquely matched identical source and can also accept a Git-detected edited rename when one removed and one added source remain. When source moves cannot be uniquely established, the report lists the affected paths and matches the remaining findings by path.
 
-JSON schema version 2 records both commit IDs, scope, counts, all three groups, out-of-scope findings, rename mappings and limitations. Use a new report filename on each run. Exit **0** means the comparison completed with no new problems, **1** means it completed with new problems, and **2** means it was incomplete or there was a configuration or reporting error. After an incomplete scan the JSON retains available observations and comparison groups are provisional. When one commit is unavailable it retains the other commit's observations without classifying them.
+JSON schema version 3 records both commit IDs, scope, counts, all three groups, out-of-scope findings, rename mappings and limitations. Use a new report filename on each run. Exit **0** means the comparison completed with no new problems, **1** means it completed with new problems, and **2** means it was incomplete or there was a configuration or reporting error. After an incomplete scan the JSON retains available observations and comparison groups are provisional. When one commit is unavailable it retains the other commit's observations without classifying them.
 
 ### Try the merge review locally
 
@@ -189,3 +189,9 @@ Open START.cmd from this folder. See [local verification](RELEASE_NOTES.md) for 
 ## Report schema 2
 
 Check, clone and PR reports retain existing fields and add a nullable `reference_type` to scan findings. Accept schema 2 to read this field. `PARSE_ERROR` identifies an unchecked declaration and preserves the incomplete exit code 2.
+
+## UID sidecar evidence (schema 3)
+
+For paired UID and path declarations, `uid_checks` records match, conflict or insufficient_data with the contributing sidecar paths. Check includes the list at the top level, verify-clone in the resources stage, and review-pr in each commit scan. Schema 2 finding fields remain available. A conflict makes the scan fail. A UID-only declaration remains outside path analysis.
+
+Only adjacent, regular .uid and resource files count as evidence. Commit reviews use that commit's files. The engine's import metadata and .godot cache are outside this check. When a UID is known for a renamed resource, review can report both the missing old path and the UID conflict.
