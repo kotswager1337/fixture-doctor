@@ -105,6 +105,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "verify-clone":
         return clone.run_cli(args)
+    if args.command == "apply-fix":
+        return fixes.apply_cli(args)
     if args.command == "suggest-fixes":
         return fixes.run_cli(args)
     if args.command == "check-export":

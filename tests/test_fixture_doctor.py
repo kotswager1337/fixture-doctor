@@ -416,6 +416,23 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertNotIn("<img", html)
         self.assertIn("scene.tscn:6", html)
 
+    def test_apply_fix_rechecks_hash_preserves_other_edits_and_rescans(self):
+        self.write("assets/player.png", b"")
+        scene = self.write("scene.tscn", resource("res://assets/Player.png"))
+        nearby = self.write("note.txt", "keep this edit")
+        plan = self.root / "fix.json"
+        preview = self.cli("suggest-fixes", self.root, "--save-plan", plan)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        original = scene.read_bytes()
+        scene.write_bytes(original + b" ; other edit")
+        command = ("apply-fix", self.root, plan, "--source", "scene.tscn", "--apply")
+        self.assertEqual(self.cli(*command).returncode, 2)
+        self.assertTrue(scene.read_bytes().endswith(b" ; other edit"))
+        scene.write_bytes(original)
+        self.assertEqual(self.cli(*command).returncode, 0)
+        self.assertIn("res://assets/player.png", scene.read_text(encoding="utf-8"))
+        self.assertEqual(nearby.read_text(encoding="utf-8"), "keep this edit")
+
     def test_missing_and_capitalization_in_file_and_folder(self):
         self.write("assets/player.png", b"")
         self.write("level.tscn", "\n".join(map(resource, [

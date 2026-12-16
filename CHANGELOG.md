@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.50.0
+
+- Save hash-bound previews and apply one approved correction explicitly.
+- Reject stale inputs and re-scan after saving a verified fix.
+
 ## 0.49.0
 
 - Render offline HTML reports with grouped findings and dependency paths.

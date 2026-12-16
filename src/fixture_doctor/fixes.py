@@ -1,8 +1,11 @@
 import difflib
+import hashlib
+import json
 import os
 import re
 import stat
 import sys
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -23,7 +26,7 @@ def suggested_replacements(result):
                 yield item, next(iter(choices)), "One regular resource has the declared UID sidecar."
 
 
-def preview(root, result):
+def proposals(root, result):
     edits = defaultdict(list)
     for item, replacement, reason in suggested_replacements(result):
         edits[item.source].append((item, replacement, reason))
@@ -34,12 +37,14 @@ def preview(root, result):
             redirected(parent.lstat()) for parent in path.parents
         ):
             continue
-        text = path.read_bytes().decode("utf-8")
+        before = path.read_bytes()
+        text = before.decode("utf-8")
         original = re.findall(r"[^\r\n]*(?:\r\n|\r|\n|$)", text)
         if original[-1] == "":
             original.pop()
         updated = original.copy()
         changed_lines = set()
+        messages = []
         for item, replacement, reason in suggestions:
             index = item.line - 1
             if index >= len(original) or index in changed_lines:
@@ -57,16 +62,23 @@ def preview(root, result):
             marker = "*" if raw.startswith("*") else ""
             updated[index] = original[index].replace(token, quote + marker + replacement + quote, 1)
             changed_lines.add(index)
-            yield None, f"{source}:{item.line} {reason}"
+            messages.append(f"{source}:{item.line} {reason}")
         if changed_lines:
             diff = difflib.unified_diff(original, updated, fromfile=f"a/{source}", tofile=f"b/{source}")
-            yield "".join(line if line.endswith(("\r", "\n")) else line + "\n\\ No newline at end of file\n"
-                          for line in diff), None
+            rendered = "".join(line if line.endswith(("\r", "\n")) else line + "\n\\ No newline at end of file\n"
+                               for line in diff)
+            yield source, before, "".join(updated).encode("utf-8"), rendered, messages
 
 
 def add_command(commands):
     parser = commands.add_parser("suggest-fixes", help="Preview deterministic resource path corrections")
     parser.add_argument("project", type=Path)
+    parser.add_argument("--save-plan", type=Path, help="Record proposed hashes for approval")
+    apply = commands.add_parser("apply-fix", help="Apply a previously approved deterministic correction")
+    apply.add_argument("project", type=Path)
+    apply.add_argument("plan", type=Path)
+    apply.add_argument("--source", required=True, help="One exact project-relative source from the plan")
+    apply.add_argument("--apply", action="store_true", required=True)
 
 
 def run_cli(args):
@@ -76,12 +88,64 @@ def run_cli(args):
         print("FIX_PREVIEW_ERROR  Resolve incomplete scan diagnostics first.", file=sys.stderr)
         return 2
     try:
-        for diff, reason in preview(root, result):
-            if diff is not None:
-                sys.stdout.buffer.write(diff.encode("utf-8"))
-            else:
-                print(reason, file=sys.stderr)
+        records = list(proposals(root, result))
+        if args.save_plan is not None:
+            data = {"schema_version": 1, "files": [
+                {"source": source, "before": hashlib.sha256(before).hexdigest(),
+                 "after": hashlib.sha256(after).hexdigest()}
+                for source, before, after, _, _ in records
+            ]}
+            with args.save_plan.open("x", encoding="utf-8") as file:
+                json.dump(data, file, indent=2)
+                file.write("\n")
+        for _, _, _, diff, messages in records:
+            sys.stdout.buffer.write(diff.encode("utf-8"))
+            for message in messages:
+                print(message, file=sys.stderr)
     except (OSError, UnicodeDecodeError) as error:
         print(f"FIX_PREVIEW_ERROR  {error}", file=sys.stderr)
         return 2
     return 0
+
+
+def apply_cli(args):
+    root = Path(os.path.abspath(args.project))
+    temporary = None
+    try:
+        data = json.loads(args.plan.read_text(encoding="utf-8-sig"))
+        if data.get("schema_version") != 1 or not isinstance(data.get("files"), list):
+            raise ValueError("Unsupported approval plan.")
+        choices = [item for item in data["files"] if item.get("source") == args.source]
+        if len(choices) != 1:
+            raise ValueError("Select exactly one source file recorded in the plan.")
+        plan = choices[0]
+        initial = scan(root)
+        if initial.exit_code == 2:
+            raise ValueError("Resolve incomplete scan diagnostics first.")
+        selected = next((record for record in proposals(root, initial) if record[0] == args.source), None)
+        if selected is None:
+            raise ValueError("The approved correction cannot be verified in the current project.")
+        source, before, after, _, _ = selected
+        if plan.get("before") != hashlib.sha256(before).hexdigest() or plan.get("after") != hashlib.sha256(after).hexdigest():
+            raise ValueError("Project bytes or proposed correction changed. Generate a fresh preview.")
+        path = root / source
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
+            temporary = Path(file.name)
+            file.write(after)
+            file.flush()
+            os.fsync(file.fileno())
+        os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
+        info = path.lstat()
+        if redirected(info) or not stat.S_ISREG(info.st_mode) or path.read_bytes() != before:
+            raise ValueError("Source changed before write.")
+        os.replace(temporary, path)
+        temporary = None
+        result = scan(root)
+        print(f"Applied verified correction to {source}. Rescan exit code: {result.exit_code}.")
+        return result.exit_code
+    except (OSError, ValueError, TypeError, AttributeError) as error:
+        print(f"FIX_APPLY_ERROR  {error}", file=sys.stderr)
+        return 2
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
