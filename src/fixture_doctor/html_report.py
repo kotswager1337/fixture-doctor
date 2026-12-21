@@ -61,8 +61,17 @@ def render(report):
         for item in report["findings"]:
             types.setdefault(item.get("certainty", item.get("severity", "Findings")), []).append(finding_card(item))
         groups.extend(sorted(types.items()))
+    elif isinstance(report.get("jobs"), list):
+        statuses = {}
+        for job in report["jobs"]:
+            status = job["status"]
+            card = (f"<article><strong>{escape(job['id'])}</strong> "
+                    f"{escape(job['platform'])} / Godot {escape(job['godot'])}"
+                    f"<div><code>{escape(job['report'])}</code></div></article>")
+            statuses.setdefault(status, []).append(card)
+        groups.extend(sorted(statuses.items()))
     else:
-        raise ValueError("Expected a check or review-pr report.")
+        raise ValueError("Expected a check, review-pr or matrix-report result.")
     impact_cards = []
     for item in report.get("impact", []):
         target = item["resource"]
@@ -85,14 +94,14 @@ def render(report):
 <title>Fixture Doctor report</title><style>{STYLE}</style></head>
 <body><main><h1>Fixture Doctor report</h1>
 <p class="muted">{escape(report.get("status", ""))}</p>
-<label for="search">Filter findings and dependency paths</label><input id="search" type="search">
+<label for="search">Search report items</label><input id="search" type="search">
 <label for="group">Report section</label><select id="group"><option value="">All sections</option>{group_options}</select>
 <p id="shown" aria-live="polite">{total} visible items</p>{groups_html}</main><script>{SCRIPT}</script></body></html>
 """
 
 
 def add_command(commands):
-    parser = commands.add_parser("html-report", help="Render a check or PR report as an offline HTML file")
+    parser = commands.add_parser("html-report", help="Render a check, PR or CI matrix report as an offline HTML file")
     parser.add_argument("input", type=Path)
     parser.add_argument("--output", type=Path, required=True)
 

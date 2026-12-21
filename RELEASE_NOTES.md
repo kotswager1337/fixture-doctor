@@ -1,3 +1,3 @@
-# Fixture Doctor v0.57.0
+# Fixture Doctor v0.58.0
 
-- Summarize CI matrix status counts and offer readable terminal output.
+- Render CI matrix results as a filterable offline HTML overview.

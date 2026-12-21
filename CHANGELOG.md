@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.58.0
+
+- Render CI matrix results as a filterable offline HTML overview.
+
 ## 0.57.0
 
 - Summarize CI matrix status counts and offer readable terminal output.

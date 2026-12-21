@@ -453,6 +453,19 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertIn("MISSING: 1", result.stdout)
         self.assertIn("missing.json", result.stdout)
 
+    def test_release_58_html_displays_ci_matrix_paths_as_text(self):
+        path = self.write("matrix.json", json.dumps({"jobs": [{
+            "id": "smoke", "platform": "Windows", "godot": "4.5",
+            "report": "<sample>.json", "status": "MISSING",
+        }]}))
+        output = self.root / "matrix.html"
+        result = self.cli("html-report", path, "--output", output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = output.read_text(encoding="utf-8")
+        self.assertIn(">MISSING</h2>", html)
+        self.assertIn("&lt;sample&gt;.json", html)
+        self.assertIn("Godot 4.5", html)
+
     def test_html_report_escapes_repository_text(self):
         path = self.write("review.json", json.dumps({
             "new": [{"source": "<img src=x>", "code": "TEST", "line": 2}],
