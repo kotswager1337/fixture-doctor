@@ -441,6 +441,18 @@ class FixtureDoctorTest(unittest.TestCase):
         rows = json.loads(result.stdout)["runs"][0]["results"]
         self.assertEqual([row["level"] for row in rows], ["warning", "none", "error"])
 
+    def test_release_57_matrix_text_shows_result_counts(self):
+        self.write("ok.json", '{"exit_code": 0}')
+        path = self.write("matrix.json", json.dumps([
+            {"id": "ok", "platform": "Windows", "godot": "4.5", "report": "ok.json"},
+            {"id": "missing", "platform": "Linux", "godot": "4.5", "report": "missing.json"},
+        ]))
+        result = self.cli("matrix-report", path, "--format", "text")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("PASS: 1", result.stdout)
+        self.assertIn("MISSING: 1", result.stdout)
+        self.assertIn("missing.json", result.stdout)
+
     def test_html_report_escapes_repository_text(self):
         path = self.write("review.json", json.dumps({
             "new": [{"source": "<img src=x>", "code": "TEST", "line": 2}],

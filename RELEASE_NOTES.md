@@ -1,3 +1,3 @@
-# Fixture Doctor v0.56.0
+# Fixture Doctor v0.57.0
 
-- Preserve configured warning and disabled levels when exporting check results to SARIF.
+- Summarize CI matrix status counts and offer readable terminal output.

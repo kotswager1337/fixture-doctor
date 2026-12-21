@@ -32,12 +32,16 @@ def aggregate(manifest):
             job.update(exit_code=2, status="INVALID")
         jobs.append(job)
     code = max(job["exit_code"] for job in jobs)
-    return {"schema_version": 1, "jobs": jobs, "complete": code != 2, "exit_code": code}
+    counts = dict.fromkeys(("PASS", "FAIL", "ERROR", "MISSING", "INVALID"), 0)
+    for job in jobs:
+        counts[job["status"]] += 1
+    return {"schema_version": 1, "jobs": jobs, "counts": counts, "complete": code != 2, "exit_code": code}
 
 
 def add_command(commands):
     parser = commands.add_parser("matrix-report", help="Aggregate reports for explicitly expected CI jobs")
     parser.add_argument("manifest", type=Path)
+    parser.add_argument("--format", choices=("json", "text"), default="json")
 
 
 def run_cli(args):
@@ -46,5 +50,10 @@ def run_cli(args):
     except (OSError, ValueError) as error:
         print(f"MATRIX_ERROR  {error}", file=sys.stderr)
         return 2
-    print(json.dumps(report, ensure_ascii=True, indent=2))
+    if args.format == "text":
+        print(" | ".join(f"{key}: {value}" for key, value in report["counts"].items()))
+        for job in report["jobs"]:
+            print(f"{job['status']} {job['id']!r} ({job['platform']!r}, Godot {job['godot']!r}) {job['report']!r}")
+    else:
+        print(json.dumps(report, ensure_ascii=True, indent=2))
     return report["exit_code"]

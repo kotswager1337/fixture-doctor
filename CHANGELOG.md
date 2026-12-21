@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.57.0
+
+- Summarize CI matrix status counts and offer readable terminal output.
+
 ## 0.56.0
 
 - Preserve configured warning and disabled levels when exporting check results to SARIF.
