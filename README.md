@@ -287,7 +287,7 @@ Run fixture-doctor verify-artifact game.zip artifact.json --version 1.0.0. The J
 
 In a separate Godot repo, run fixture-doctor init-ci . --project game --tool-commit FULL_SHA. The tool shows a proposed workflow patch and TOML configuration. It only creates a new fixture-doctor.toml when --write-config is supplied. Inspect the patch and follow docs/GITHUB_ACTIONS.md. To reproduce locally, use fixture-doctor ci-profile pr ./game --base BASE --head MERGE before installing the required check.
 
-Run fixture-doctor html-report review.json --output review.html, then open the file offline. The page shows finding groups and affected scene paths with a local text filter. Repo-provided text is escaped and the page loads no assets from the network.
+Run fixture-doctor html-report review.json --output review.html, then open the file offline. The page shows finding groups and affected scene paths with local text and section filters. Both filters can be used together. Repo-provided text is escaped and the page loads no assets from the network.
 
 Save a preview with fixture-doctor suggest-fixes ./game --save-plan approved.json. Review the diff, then run fixture-doctor apply-fix ./game approved.json --source scene.tscn --apply. The tool recomputes the fix and checks the original and suggested hashes before changing the selected file. Re-scan results determine the exit code after a write. Any changed source or changed target requires a new preview.
 
@@ -297,5 +297,3 @@ Run fixture-doctor check ./game --cache local-cache.json to reuse parsed declara
 Split check-all ./repo --format json across --shard 1/2 and --shard 2/2 on the same commit and config. Merge the resulting JSON files with fixture-doctor merge-shards one.json two.json. The combined report matches the ordinary JSON check-all result. Missing, invalid and repeated reports return 2.
 
 See [Pilot and public interfaces](docs/PILOT.md) for a clean install, report compatibility and the three acceptance demos.
-
-- v0.54.0: Show out-of-scope references and analysis errors in offline PR reports.

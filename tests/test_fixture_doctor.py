@@ -416,6 +416,19 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertIn("DYNAMIC_REFERENCE", html)
         self.assertIn("head: &lt;unavailable&gt;", html)
 
+    def test_release_55_html_sections_have_matching_filter_options(self):
+        path = self.write("review.json", json.dumps({
+            "new": [{"code": "A", "line": 1}], "existing": [{"code": "B", "line": 2}], "resolved": [],
+        }))
+        output = self.root / "report.html"
+        result = self.cli("html-report", path, "--output", output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = output.read_text(encoding="utf-8")
+        self.assertIn('<option value="1">New</option>', html)
+        self.assertIn('<option value="2">Existing</option>', html)
+        self.assertIn('<section data-group="2"><h2>Existing</h2>', html)
+        self.assertIn("groupFilter.addEventListener('change', filterReports)", html)
+
     def test_html_report_escapes_repository_text(self):
         path = self.write("review.json", json.dumps({
             "new": [{"source": "<img src=x>", "code": "TEST", "line": 2}],

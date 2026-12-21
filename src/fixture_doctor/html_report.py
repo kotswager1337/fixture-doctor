@@ -14,18 +14,22 @@ code{overflow-wrap:anywhere} .muted{color:GrayText} [hidden]{display:none}
 """
 SCRIPT = """
 const control = document.querySelector('#search');
-control.addEventListener('input', () => {
+const groupFilter = document.querySelector('#group');
+function filterReports() {
     const query = control.value.toLowerCase();
     let shown = 0;
     for (const card of document.querySelectorAll('article')) {
-        card.hidden = !card.textContent.toLowerCase().includes(query);
+        const matchesGroup = !groupFilter.value || card.closest('section').dataset.group === groupFilter.value;
+        card.hidden = !matchesGroup || !card.textContent.toLowerCase().includes(query);
         if (!card.hidden) shown++;
     }
     for (const group of document.querySelectorAll('section')) {
         group.hidden = !group.querySelector('article:not([hidden])');
     }
     document.querySelector('#shown').textContent = shown + ' visible items';
-});
+}
+control.addEventListener('input', filterReports);
+groupFilter.addEventListener('change', filterReports);
 """
 
 
@@ -67,8 +71,13 @@ def render(report):
             impact_cards.append(f"<article><code>{escape(path)}</code></article>")
     if impact_cards:
         groups.append(("Affected scenes", impact_cards))
-    groups_html = "".join(f"<section><h2>{escape(label)}</h2>{''.join(cards)}</section>"
-                          for label, cards in groups if cards)
+    visible_groups = [(label, cards) for label, cards in groups if cards]
+    groups_html = "".join(
+        f'<section data-group="{index}"><h2>{escape(label)}</h2>{"".join(cards)}</section>'
+        for index, (label, cards) in enumerate(visible_groups, 1)
+    )
+    group_options = "".join(f'<option value="{index}">{escape(label)}</option>'
+                            for index, (label, _) in enumerate(visible_groups, 1))
     total = sum(len(cards) for _, cards in groups)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -77,6 +86,7 @@ def render(report):
 <body><main><h1>Fixture Doctor report</h1>
 <p class="muted">{escape(report.get("status", ""))}</p>
 <label for="search">Filter findings and dependency paths</label><input id="search" type="search">
+<label for="group">Report section</label><select id="group"><option value="">All sections</option>{group_options}</select>
 <p id="shown" aria-live="polite">{total} visible items</p>{groups_html}</main><script>{SCRIPT}</script></body></html>
 """
 

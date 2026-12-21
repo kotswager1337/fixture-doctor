@@ -1,3 +1,3 @@
-# Fixture Doctor v0.54.0
+# Fixture Doctor v0.55.0
 
-- Show out-of-scope references and analysis errors in offline PR reports.
+- Combine a section selector with text filtering in offline HTML reports.
