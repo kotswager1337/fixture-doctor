@@ -1,3 +1,3 @@
-# Fixture Doctor v0.55.0
+# Fixture Doctor v0.56.0
 
-- Combine a section selector with text filtering in offline HTML reports.
+- Preserve configured warning and disabled levels when exporting check results to SARIF.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.56.0
+
+- Preserve configured warning and disabled levels when exporting check results to SARIF.
+
 ## 0.55.0
 
 - Combine a section selector with text filtering in offline HTML reports.

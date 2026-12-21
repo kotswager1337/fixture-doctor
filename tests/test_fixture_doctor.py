@@ -429,6 +429,18 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertIn('<section data-group="2"><h2>Existing</h2>', html)
         self.assertIn("groupFilter.addEventListener('change', filterReports)", html)
 
+    def test_release_56_sarif_preserves_effective_rule_levels(self):
+        findings = [{"code": "CASE_MISMATCH", "source": "a.tscn", "line": line, "severity": "problem"}
+                    for line in (1, 2, 3)]
+        path = self.write("check.json", json.dumps({"findings": findings, "rule_decisions": [
+            {"finding_index": 0, "effective_level": "warning"},
+            {"finding_index": 1, "effective_level": "off"},
+        ]}))
+        result = self.cli("sarif", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = json.loads(result.stdout)["runs"][0]["results"]
+        self.assertEqual([row["level"] for row in rows], ["warning", "none", "error"])
+
     def test_html_report_escapes_repository_text(self):
         path = self.write("review.json", json.dumps({
             "new": [{"source": "<img src=x>", "code": "TEST", "line": 2}],

@@ -9,6 +9,7 @@ SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 def convert(report):
     if not isinstance(report, dict):
         raise ValueError("Expected a JSON report object.")
+    policy = {}
     if "new" in report and "existing" in report:
         findings = [(item, "new") for item in report["new"]]
         findings += [(item, "unchanged") for item in report["existing"]]
@@ -16,11 +17,24 @@ def convert(report):
     elif isinstance(report.get("findings"), list):
         findings = [(item, None) for item in report["findings"]]
         project = "."
+        decisions = report.get("rule_decisions", [])
+        if not isinstance(decisions, list):
+            raise ValueError("Expected rule_decisions to be a list.")
+        for decision in decisions:
+            if not isinstance(decision, dict):
+                raise ValueError("Invalid rule decision.")
+            index = decision.get("finding_index")
+            level = decision.get("effective_level")
+            if type(index) is not int or not 0 <= index < len(findings) or index in policy:
+                raise ValueError("Invalid or duplicate rule decision index.")
+            if level not in ("off", "warning", "error"):
+                raise ValueError("Invalid effective rule level.")
+            policy[index] = level
     else:
         raise ValueError("Expected a Fixture Doctor check or review-pr report.")
     rules = {}
     results = []
-    for finding, baseline in findings:
+    for index, (finding, baseline) in enumerate(findings):
         if not isinstance(finding, dict):
             raise ValueError("Invalid finding record.")
         code = finding.get("code")
@@ -33,10 +47,13 @@ def convert(report):
         number = finding.get("line")
         if type(number) is not int or number < 1:
             raise ValueError("Finding line must be a positive integer.")
+        level = "note" if finding.get("severity") == "scope" else "error"
+        if finding.get("severity") == "problem":
+            level = {"off": "none", "warning": "warning", "error": "error"}.get(policy.get(index), level)
         rules.setdefault(code, {"id": code, "name": code})
         result = {
             "ruleId": code,
-            "level": "note" if finding.get("severity") == "scope" else "error",
+            "level": level,
             "message": {"text": str(finding.get("hint") or code)},
             "locations": [{"physicalLocation": {
                 "artifactLocation": {"uri": quote(path.as_posix(), safe="/")},
