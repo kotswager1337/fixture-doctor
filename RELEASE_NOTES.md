@@ -1,4 +1,3 @@
-# Fixture Doctor v0.53.0
+# Fixture Doctor v0.54.0
 
-- Document CLI compatibility and a complete pilot path from clean installation to export.
-- Provide reproducible PR, export failure and independent repository onboarding demos.
+- Show out-of-scope references and analysis errors in offline PR reports.

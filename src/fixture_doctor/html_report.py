@@ -47,6 +47,11 @@ def render(report):
     if "new" in report and "existing" in report:
         groups.extend([(label, [finding_card(item) for item in report.get(label.lower(), [])])
                        for label in ("New", "Existing", "Resolved")])
+        for side in ("base", "head"):
+            records = report.get("out_of_scope", {}).get(side, [])
+            groups.append((f"Outside scope ({side})", [finding_card(item) for item in records]))
+        details = report.get("errors", [])
+        groups.append(("Analysis errors", [f"<article>{escape(item)}</article>" for item in details]))
     elif isinstance(report.get("findings"), list):
         types = {}
         for item in report["findings"]:

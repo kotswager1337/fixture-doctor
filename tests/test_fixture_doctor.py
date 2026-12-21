@@ -402,6 +402,20 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(self.cli(*query, "--write-config").returncode, 2)
         self.assertEqual(config.read_text(), 'projects = ["."]\n')
 
+    def test_release_54_pr_html_explains_incomplete_analysis(self):
+        path = self.write("review.json", json.dumps({
+            "new": [], "existing": [], "resolved": [],
+            "out_of_scope": {"head": [{"code": "DYNAMIC_REFERENCE", "source": "game.gd", "line": 4}]},
+            "errors": ["head: <unavailable>"],
+        }))
+        output = self.root / "report.html"
+        result = self.cli("html-report", path, "--output", output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = output.read_text(encoding="utf-8")
+        self.assertIn("Outside scope (head)", html)
+        self.assertIn("DYNAMIC_REFERENCE", html)
+        self.assertIn("head: &lt;unavailable&gt;", html)
+
     def test_html_report_escapes_repository_text(self):
         path = self.write("review.json", json.dumps({
             "new": [{"source": "<img src=x>", "code": "TEST", "line": 2}],

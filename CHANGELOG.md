@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.54.0
+
+- Show out-of-scope references and analysis errors in offline PR reports.
+
 ## 0.53.0
 
 - Document CLI compatibility and a complete pilot path from clean installation to export.
