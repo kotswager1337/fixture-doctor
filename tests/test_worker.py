@@ -314,6 +314,30 @@ class WorkerTest(unittest.TestCase):
         self.assertIn("FIXTURE_DOCTOR_UPDATE_ID", seen[0])
         self.assertIn("FIXTURE_DOCTOR_RUN_ID", seen[0])
 
+    def test_local_verification_expands_update_version_tokens(self):
+        config = controller.load_config(self.root / "automation" / "config.json")
+        config.verification = [{
+            "name": "versioned",
+            "command": ["{python}", "-c", "pass", "{version}", "{id}"],
+            "env": {"FIXTURE_DOCTOR_EXPECTED_VERSION": "{version}"},
+            "timeout_seconds": 30,
+        }]
+        seen = []
+
+        def fake_run(command, cwd, timeout, env, *, unset_env=()):
+            seen.append((command, env))
+            return controller.CommandResult(0, "ok", "")
+
+        update = {"id": 1, "version": "0.59.0", "title": "Test update"}
+        with mock.patch.object(worker.controller, "run_command", side_effect=fake_run):
+            passed, checks = worker.run_local_verification(self.root, config, "run-1", update)
+        self.assertTrue(passed)
+        self.assertEqual(["PASS"], [check["status"] for check in checks])
+        self.assertEqual("0.59.0", checks[0]["command"][-2])
+        self.assertEqual("001", checks[0]["command"][-1])
+        self.assertEqual({"FIXTURE_DOCTOR_EXPECTED_VERSION": "0.59.0"}, seen[0][1])
+        self.assertNotIn("{version}", " ".join(checks[0]["command"]))
+
     def test_ai_invocation_keeps_controller_launch_environment_while_verification_scrubs_it(self):
         provider = {"available": True, "cli": "C:/fake/opencode-cli.exe",
                     "model": "opencode/deepseek-v4.1-flash-free", "cli_version": "opencode v2.6.4",

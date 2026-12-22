@@ -23,7 +23,11 @@ def add_command(commands):
 
 def repository_project(project):
     project = Path(project).resolve(strict=False)
-    cwd = next(path for path in (project, *project.parents) if path.is_dir())
+    if project.exists() and not project.is_dir():
+        raise ValueError("Choose a project directory, not an existing file.")
+    cwd = next((path for path in (project, *project.parents) if path.is_dir()), None)
+    if cwd is None:
+        raise ValueError("Choose a project inside a Git working tree with an existing ancestor directory.")
     response = run_git(cwd, "rev-parse", "--show-toplevel", failure="Choose a project inside a Git working tree.")
     repository = Path(os.fsdecode(response.rstrip(b"\n").removesuffix(b"\r"))).resolve(strict=False)
     return repository, PurePosixPath(project.relative_to(repository).as_posix())

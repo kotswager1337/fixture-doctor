@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.59.0
+
+- Reject `review-pr` project paths that point at an existing file or have no existing ancestor directory, reporting a structured error while still resolving missing subdirectories inside a repository.
+
 ## 0.58.0
 
 - Render CI matrix results as a filterable offline HTML overview.
