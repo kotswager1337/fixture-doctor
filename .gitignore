@@ -13,3 +13,11 @@ dist/
 *.pfx
 .pytest_cache/
 .ruff_cache/
+automation/audit.log
+automation/runs/
+automation/.controller.lock
+automation/.runner.lock
+automation/STOP
+automation/update-progress.json
+automation/UPDATE_HISTORY.md
+automation/*.tmp
