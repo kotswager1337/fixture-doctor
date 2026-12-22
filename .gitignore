@@ -13,11 +13,9 @@ dist/
 *.pfx
 .pytest_cache/
 .ruff_cache/
-automation/audit.log
-automation/runs/
-automation/.controller.lock
-automation/.runner.lock
-automation/STOP
-automation/update-progress.json
-automation/UPDATE_HISTORY.md
-automation/*.tmp
+
+# Local development automation, kept on disk but never published.
+/automation/
+/tests/test_automation.py
+/tests/test_worker.py
+/tests/test_e2e_simulation.py
