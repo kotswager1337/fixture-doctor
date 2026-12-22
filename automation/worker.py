@@ -209,7 +209,10 @@ def build_prompt(root: Path, update: dict[str, Any], branch: str, model: str) ->
     return "\n".join(lines) + "\n"
 
 
-def expand_check_command(command: list[str], root: Path) -> list[str]:
+def expand_check_command(command: list[str], root: Path,
+                         update: dict[str, Any] | None = None) -> list[str]:
+    if update is not None:
+        return controller.expand_command(command, root=root, item=update)
     replacements = {
         "{python}": sys.executable,
         "{root}": str(root),
@@ -224,9 +227,12 @@ def expand_check_command(command: list[str], root: Path) -> list[str]:
     return expanded
 
 
-def expand_check_env(env: dict[str, str] | None, root: Path) -> dict[str, str] | None:
+def expand_check_env(env: dict[str, str] | None, root: Path,
+                     update: dict[str, Any] | None = None) -> dict[str, str] | None:
     if not env:
         return None
+    if update is not None:
+        return controller.expand_env(env, root=root, item=update)
     replacements = {"{root}": str(root), "{src}": str(root / "src")}
     expanded = {}
     for key, value in env.items():
@@ -251,12 +257,13 @@ def write_run_log(root: Path, run_id: str | None, name: str, text: str) -> str |
     return path.relative_to(root).as_posix()
 
 
-def run_local_verification(root: Path, config: controller.Config, run_id: str | None) -> tuple[bool, list[dict[str, Any]]]:
+def run_local_verification(root: Path, config: controller.Config, run_id: str | None,
+                           update: dict[str, Any] | None = None) -> tuple[bool, list[dict[str, Any]]]:
     checks: list[dict[str, Any]] = []
     passed = True
     for index, check in enumerate(config.verification, 1):
-        command = expand_check_command(check["command"], root)
-        env = expand_check_env(check.get("env"), root)
+        command = expand_check_command(check["command"], root, update)
+        env = expand_check_env(check.get("env"), root, update)
         started = time.monotonic()
         result = controller.run_command(
             command, root, int(check.get("timeout_seconds", 900)), env,
@@ -512,7 +519,7 @@ def execute_worker(args: argparse.Namespace) -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 1
 
-    passed, checks = run_local_verification(root, config, run_id)
+    passed, checks = run_local_verification(root, config, run_id, update)
     snapshot_final = git_snapshot(root, exemptions)
     if passed and file_fingerprints(root, exemptions) != state_before:
         passed = False

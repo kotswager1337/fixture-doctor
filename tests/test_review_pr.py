@@ -57,6 +57,88 @@ class ReviewTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     repository_project(Path(external) / "RemovedProject")
 
+    def test_repository_project_preserves_missing_subdirectory_in_repository(self):
+        project = self.project / "missing" / "RemovedProject"
+        self.assertFalse(project.exists())
+        repository, relative = repository_project(project)
+        self.assertEqual(repository, self.root.resolve())
+        self.assertEqual(relative, PurePosixPath("examples/platformer/missing/RemovedProject"))
+
+    def test_repository_project_rejects_existing_file(self):
+        target = self.project / "project.godot"
+        self.assertTrue(target.is_file())
+        with patch("fixture_doctor.review.run_git") as run_git:
+            with self.assertRaisesRegex(ValueError, "directory"):
+                repository_project(target)
+        run_git.assert_not_called()
+
+    def test_repository_project_rejects_path_without_existing_ancestor(self):
+        project = self.root / "missing" / "nested" / "project"
+        with patch.object(Path, "is_dir", return_value=False):
+            with patch("fixture_doctor.review.run_git") as run_git:
+                with self.assertRaisesRegex(ValueError, "existing ancestor directory"):
+                    repository_project(project)
+        run_git.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "Windows drive letters")
+    def test_repository_project_rejects_path_on_missing_drive(self):
+        for letter in reversed("ZYXWVUTSRQPONMLKJIHGFED"):
+            root = Path(f"{letter}:\\")
+            if root.exists():
+                continue
+            project = root / "fixture-doctor-missing" / "project"
+            with patch("fixture_doctor.review.run_git") as run_git:
+                with self.assertRaisesRegex(ValueError, "existing ancestor directory"):
+                    repository_project(project)
+            run_git.assert_not_called()
+            return
+        self.skipTest("No unused drive letter is available")
+
+    def test_review_cli_reports_existing_file_as_json_error(self):
+        target = self.project / "project.godot"
+        report = self.root / "existing-file-report.json"
+        output = io.StringIO()
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+            code = main(["review-pr", str(target), "--base", self.base, "--head", self.passed,
+                         "--report", str(report)])
+        self.assertEqual(code, 2)
+        self.assertNotIn("Traceback", output.getvalue() + errors.getvalue())
+        self.assertIn("ERROR  Choose a project directory, not an existing file.", output.getvalue())
+        published = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual((published["exit_code"], published["status"], published["complete"]),
+                         (2, "ERROR", False))
+        self.assertIsNone(published["project_dir"])
+        self.assertEqual(published["errors"], ["Choose a project directory, not an existing file."])
+
+    def test_review_cli_reports_unreachable_path_as_json_error(self):
+        target = self.root / "missing" / "nested" / "project"
+        resolved = target.resolve(strict=False)
+        blocked = {resolved, *resolved.parents}
+        original_is_dir = Path.is_dir
+
+        def missing_ancestors(path):
+            return False if path in blocked else original_is_dir(path)
+
+        output = io.StringIO()
+        errors = io.StringIO()
+        with tempfile.TemporaryDirectory() as report_directory:
+            report = Path(report_directory) / "unreachable-report.json"
+            with patch.object(Path, "is_dir", missing_ancestors):
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                    code = main(["review-pr", str(target), "--base", self.base, "--head", self.passed,
+                                 "--report", str(report)])
+            self.assertEqual(code, 2)
+            self.assertNotIn("Traceback", output.getvalue() + errors.getvalue())
+            self.assertIn("ERROR  Choose a project inside a Git working tree with an existing ancestor directory.",
+                          output.getvalue())
+            published = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual((published["exit_code"], published["status"], published["complete"]),
+                         (2, "ERROR", False))
+        self.assertIsNone(published["project_dir"])
+        self.assertEqual(published["errors"],
+                         ["Choose a project inside a Git working tree with an existing ancestor directory."])
+
     def test_committed_uid_sidecar_tracks_resource_rename_without_cache(self):
         script = self.project / "assets/helper.gd"
         script.write_text("extends Node\n", encoding="utf-8")
