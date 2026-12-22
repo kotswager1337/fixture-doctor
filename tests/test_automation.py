@@ -136,7 +136,7 @@ class AutomationTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         (self.root / "automation").mkdir()
         (self.root / "LICENSE").write_text("MIT License\nCopyright (c) 2026 Example\n", encoding="utf-8")
 
