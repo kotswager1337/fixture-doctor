@@ -54,6 +54,23 @@ class FixtureDoctorTest(unittest.TestCase):
             "main.tscn": ("scene_instance", 1), "loader.gd": ("script_literal", 2),
         })
 
+    def test_release_66_inherited_nodes_report_explicit_property_overrides(self):
+        self.write("base.tscn", resource("res://missing.svg") + '\n[node name="Base" type="Node"]\n'
+                   '[node name="Icon" type="Sprite2D" parent="."]\ntexture = ExtResource("1")\n')
+        self.write("child.tscn", '[ext_resource type="PackedScene" path="res://base.tscn" id="1_base"]\n'
+                   + resource("res://override.svg") + '\n[node name="Child" instance=ExtResource("1_base")]\n'
+                   '[node name="Icon" parent="." index="0"]\ntexture = ExtResource("1")\n')
+        overridden = self.cli("dependents", self.root, "override.svg", "--format", "json")
+        self.assertEqual(overridden.returncode, 0, overridden.stderr)
+        chain, = json.loads(overridden.stdout)["chains"]
+        self.assertEqual(chain[0]["properties"], [{"node": "Icon", "property": "texture",
+                                                    "line": 5, "context": "override"}])
+        inherited = self.cli("dependents", self.root, "missing.svg", "--format", "json")
+        self.assertEqual(inherited.returncode, 0, inherited.stderr)
+        chain = next(chain for chain in json.loads(inherited.stdout)["chains"] if chain[0]["source"] == "child.tscn")
+        self.assertEqual([edge["target"] for edge in chain], ["base.tscn", "missing.svg"])
+        self.assertEqual(chain[1]["properties"][0]["context"], "assigned")
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

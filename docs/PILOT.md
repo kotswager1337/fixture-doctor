@@ -58,3 +58,10 @@ For regression comparisons, pin the tool version, rules, baseline and source
 commit. Compare static findings in emitted order, including source, line,
 reference and code. Execution reports may include machine-specific properties
 and should be retained separately from static diagnostic comparisons.
+
+Dependency edges can include direct ExtResource property assignments with
+node, property and line. Explicit assignments on inherited nodes in child
+scenes are marked override. The base dependency remains in static impact:
+the base scene can still need that resource to load. Dynamic assignments,
+arrays, dictionaries and implicit inherited properties are outside this
+property attribution.

@@ -10,7 +10,7 @@ from urllib.parse import unquote, urlsplit
 
 
 from .gdscript import script_declarations
-from .graph import Reference, resource_name
+from .graph import PropertyUse, Reference, resource_name
 
 
 SHADER_SUFFIXES = {".gdshader", ".gdshaderinc"}
@@ -105,6 +105,41 @@ def scene_instances(lines):
                 instances.setdefault(ident[1:-1], kind)
         first_node = False
     return instances
+
+
+def scene_property_uses(lines):
+    declarations_by_id = {}
+    uses = defaultdict(list)
+    inherited = "scene.inherited" in scene_instances(lines).values()
+    node = None
+    for number, line in enumerate(lines, 1):
+        parts = tokens(line.strip())
+        if not parts:
+            continue
+        if parts[0] == "[":
+            node = None
+            if len(parts) < 3 or parts[-1] != "]":
+                continue
+            attributes = {}
+            for index in range(2, len(parts) - 3):
+                if parts[index + 1] == "=" and quoted(parts[index + 2]):
+                    attributes[parts[index]] = parts[index + 2][1:-1]
+            if parts[1] == "ext_resource" and "id" in attributes:
+                declarations_by_id[attributes["id"]] = number
+            if parts[1] == "node" and "name" in attributes:
+                parent = attributes.get("parent")
+                context = ("override" if inherited and parent is not None
+                           and "type" not in attributes and "instance" not in parts else "assigned")
+                name = attributes["name"]
+                node = (f"{parent}/{name}" if parent not in {None, "."} else name, context)
+            continue
+        if node is None:
+            continue
+        match = re.fullmatch(r'\s*([\w/]+)\s*=\s*ExtResource\(\s*"([^"]+)"\s*\)\s*(?:;.*)?', line)
+        if match and match[2] in declarations_by_id:
+            name, context = node
+            uses[declarations_by_id[match[2]]].append(PropertyUse(name, match[1], number, context))
+    return uses
 
 
 def declarations(lines, settings, *, scene=False):
@@ -417,6 +452,9 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                 entries = tuple(declarations(lines, settings, scene=source.suffix.lower() == ".tscn"))
             if parse_cache is not None and len(parse_cache) < 4096 and len(contents) <= 65536:
                 parse_cache[key] = entries
+        property_uses = {}
+        if source.suffix.lower() == ".tscn":
+            property_uses = scene_property_uses(contents.decode("utf-8-sig").splitlines())
         result.files_scanned += 1
         for line, reference, valid, reference_type, uid in entries:
             def report(code, hint, severity="problem", found=None):
@@ -441,7 +479,7 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                 else:
                     if not any(part.casefold() in EXCLUDED for part in target.split("/")[:-1]):
                         result.references.append(Reference(source.relative_to(root).as_posix(), line, target,
-                                                           reference_type))
+                                                           reference_type, tuple(property_uses.get(line, ()))))
             if uid is not None:
                 pairs.append((source, line, path, uid))
             if check_reference(root, path, report, nested_projects=nested_projects, directory_cache=directory_cache):
