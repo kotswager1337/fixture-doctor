@@ -250,6 +250,22 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(result["counts"]["new"], 2)
         self.assertEqual(result["limitations"][0]["code"], "UNCONFIRMED_RENAMES")
 
+    def test_release_61_reports_partial_coverage_and_preserves_known_findings(self):
+        missing = review(self.project, "nonexistent-ref", self.passed)
+        self.assertEqual(missing["diagnostics"][0]["code"], "COMMIT_UNAVAILABLE")
+        self.assertEqual(missing["diagnostics"][0]["side"], "base")
+        self.assertEqual(missing["coverage"]["base"]["status"], "unavailable")
+        self.assertEqual(missing["coverage"]["head"]["confirmed_problem_count"], 1)
+
+        extra = self.project / "extra.tres"
+        extra.write_text('[ext_resource type="Texture2D" uid="uid://unchecked" id="1_ok"]\n'
+                         '[ext_resource type="Texture2D" path=noquote id="2_bad"]\n', encoding="utf-8")
+        partial = review(self.project, self.base, self.commit())
+        self.assertEqual(partial["diagnostics"][0]["code"], "SOURCE_SCAN_INCOMPLETE")
+        self.assertEqual(partial["coverage"]["head"]["status"], "partial")
+        self.assertEqual(partial["coverage"]["head"]["out_of_scope_count"], 1)
+        self.assertEqual(partial["counts"]["existing"], 1)
+
     def test_missing_commit_keeps_available_scan(self):
         result = review(self.project, "nonexistent-ref", self.passed)
         self.assertEqual(result["exit_code"], 2)

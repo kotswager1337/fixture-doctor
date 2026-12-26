@@ -1,3 +1,3 @@
-# Fixture Doctor v0.60.0
+# Fixture Doctor v0.61.0
 
-- Replay historical rule and baseline inputs and convert saved reports from v0.55.0 and v0.58.0.
+- Distinguish unavailable commits, tree and blob failures, and partial PR coverage in JSON.
