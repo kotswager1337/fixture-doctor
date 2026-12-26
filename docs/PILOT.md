@@ -41,3 +41,10 @@ Existing rules TOML and schema 1 baselines from 0.58.0 can be passed directly to
 check. Historical schema 4 check reports can be rendered with html-report or
 converted with sarif. Preserve the report's optional rule_decisions field when
 converting to SARIF so warnings and exceptions retain their levels.
+
+PR reports retain schema 4. The additive diagnostics array identifies phases
+that failed and names the affected side when known. coverage summarizes each
+side as complete, partial or unavailable. Counts of excluded references and
+confirmed problems are separate. A complete scan can contain out-of-scope
+references. When the overall analysis is incomplete, inspect both sides'
+observed_problems and treat new/resolved classifications as provisional.

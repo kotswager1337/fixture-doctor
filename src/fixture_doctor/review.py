@@ -149,22 +149,32 @@ def review(project, base, head, *, use_cache=True):
             "input": "committed Git trees", "expands_submodules": False, "loads_lfs_objects": False,
         },
         "new": [], "existing": [], "resolved": [], "out_of_scope": {"base": [], "head": []},
-        "scans": {}, "impact": [], "renames": {}, "limitations": [], "errors": [],
+        "scans": {}, "impact": [], "renames": {}, "limitations": [], "errors": [], "diagnostics": [],
     }
     blobs = {} if use_cache else None
     declarations = {} if use_cache else None
     errors = report["errors"]
+    diagnostics = report["diagnostics"]
+
+    def record_incomplete(code, message, side=None):
+        errors.append(message)
+        diagnostics.append({"code": code, "side": side, "message": message})
+
     trees, roots, problems, references = {}, {}, {}, {}
     try:
         repository, path = repository_project(project)
     except (GitError, OSError, ValueError, subprocess.TimeoutExpired) as error:
-        errors.append(str(error))
+        record_incomplete("REPOSITORY_UNAVAILABLE", str(error))
     else:
         report["project_dir"] = path.as_posix()
         for side, ref in (("base", base), ("head", head)):
             try:
                 commit = resolve_commit(run_git, repository, ref)
-                report[f"{side}_commit"] = commit
+            except (GitError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+                record_incomplete("COMMIT_UNAVAILABLE", f"{side}: {error}", side)
+                continue
+            report[f"{side}_commit"] = commit
+            try:
                 tree = trees[side] = CommitTree(repository, commit, path, blob_cache=blobs)
                 root = roots[side] = TreePath(tree, path)
                 result = scan(root, use_cache=use_cache, parse_cache=declarations)
@@ -178,18 +188,28 @@ def review(project, base, head, *, use_cache=True):
                 report["out_of_scope"][side] = [asdict(item) for item in result.findings if item.severity == "scope"]
                 if incomplete or tree.read_error:
                     detail = tree.read_error or f"{len(incomplete)} scan diagnostic(s)."
-                    errors.append(f"{side}: static analysis incomplete. {detail}")
+                    code = "GIT_BLOB_READ_FAILED" if tree.read_error else "SOURCE_SCAN_INCOMPLETE"
+                    record_incomplete(code, f"{side}: static analysis incomplete. {detail}", side)
             except (GitError, OSError, ValueError, subprocess.TimeoutExpired) as error:
-                errors.append(f"{side}: {error}")
+                record_incomplete("TREE_SCAN_FAILED", f"{side}: {error}", side)
         if len(problems) == 2:
             try:
                 renames, limitations = rename_sources(repository, path, report["base_commit"], report["head_commit"],
                                                        (trees["base"], trees["head"]))
                 report.update(renames=renames, limitations=limitations)
             except (GitError, OSError, subprocess.TimeoutExpired) as error:
-                errors.append(f"Could not inspect Git rename information. {error}")
+                record_incomplete("RENAME_INSPECTION_FAILED", f"Could not inspect Git rename information. {error}")
             report.update(findings_by_group(problems["base"], problems["head"], report["renames"], roots["base"]))
             report["impact"] = resource_impact(report["new"], references["head"], roots["base"])
+    report["coverage"] = {
+        side: {
+            "status": ("unavailable" if side not in report["scans"] else
+                       "partial" if any(item["side"] == side for item in diagnostics) else "complete"),
+            "confirmed_problem_count": len(problems.get(side, [])),
+            "out_of_scope_count": len(report["out_of_scope"][side]),
+        }
+        for side in ("base", "head")
+    }
     report["counts"] = {name: len(report[name]) for name in ("new", "existing", "resolved")}
     report["counts"]["out_of_scope"] = sum(map(len, report["out_of_scope"].values()))
     code = 2 if errors else int(bool(report["new"]))
