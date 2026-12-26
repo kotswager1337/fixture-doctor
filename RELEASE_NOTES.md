@@ -1,3 +1,3 @@
-# Fixture Doctor v0.65.0
+# Fixture Doctor v0.66.0
 
-- Label the provenance of dependency edges in dependents and PR impact reports.
+- Mark explicit inherited-scene property overrides without dropping the base dependency chain.

@@ -5,6 +5,13 @@ from collections import defaultdict, deque
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 
+@dataclass(frozen=True)
+class PropertyUse:
+    node: str
+    property: str
+    line: int
+    context: str
+
 
 @dataclass(frozen=True)
 class Reference:
@@ -12,6 +19,7 @@ class Reference:
     line: int
     target: str
     reference_type: str
+    properties: tuple[PropertyUse, ...] = ()
 
 
 def describe_edge(edge):
@@ -22,7 +30,9 @@ def describe_edge(edge):
     }.get(edge.reference_type)
     if origin is None:
         origin = "script_literal" if edge.reference_type.startswith("gdscript.") else edge.reference_type
-    return {**asdict(edge), "origin": origin}
+    data = asdict(edge)
+    data["properties"] = list(data["properties"])
+    return {**data, "origin": origin}
 
 
 def resource_name(value):

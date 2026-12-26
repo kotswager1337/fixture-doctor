@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.66.0
+
+- Mark explicit inherited-scene property overrides without dropping the base dependency chain.
+
 ## 0.65.0
 
 - Label the provenance of dependency edges in dependents and PR impact reports.
