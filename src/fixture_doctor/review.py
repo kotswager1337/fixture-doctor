@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 
 from . import __version__
 from .git_tree import CommitTree, GitError, TreePath, resolve_commit, run_git
-from .graph import dependency_chains, resource_name
+from .graph import dependency_chains, describe_edge, resource_name
 from .scan import decode_path, SCOPE, check_reference, scan
 
 
@@ -135,8 +135,8 @@ def resource_impact(findings, references, base_root):
                         key=lambda edge: (edge.source, edge.line))
         scenes = [chain for chain in dependency_chains(references, target)
                   if chain[0].source.lower().endswith(".tscn")]
-        impact.append({"resource": target, "change": change, "direct": [asdict(edge) for edge in direct],
-                       "scenes": [[asdict(edge) for edge in chain] for chain in scenes]})
+        impact.append({"resource": target, "change": change, "direct": [describe_edge(edge) for edge in direct],
+                       "scenes": [[describe_edge(edge) for edge in chain] for chain in scenes]})
     return impact
 
 

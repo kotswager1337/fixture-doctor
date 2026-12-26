@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.65.0
+
+- Label the provenance of dependency edges in dependents and PR impact reports.
+
 ## 0.64.0
 
 - Enforce repeatable static JSON diagnostics across interpreter hash seeds.
