@@ -38,6 +38,22 @@ class FixtureDoctorTest(unittest.TestCase):
             env={**os.environ, "GITHUB_WORKSPACE": str(self.base)},
         )
 
+    def test_release_65_dependency_edges_identify_source_and_provenance(self):
+        self.write("base.tscn", resource("res://missing.svg"))
+        declaration = '[ext_resource type="PackedScene" path="res://base.tscn" id="1_base"]'
+        self.write("child.tscn", declaration + '\n[node name="Inherited" instance=ExtResource("1_base")]')
+        self.write("main.tscn", declaration + '\n[node name="Main" type="Node"]\n'
+                   '[node name="Subscene" parent="." instance=ExtResource("1_base")]')
+        self.write("loader.gd", 'extends Node\nconst BASE = preload("res://base.tscn")')
+        run = self.cli("dependents", self.root, "missing.svg", "--format", "json")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        chains = json.loads(run.stdout)["chains"]
+        first = {chain[0]["source"]: (chain[0]["origin"], chain[0]["line"]) for chain in chains}
+        self.assertEqual(first, {
+            "base.tscn": ("resource_declaration", 1), "child.tscn": ("scene_inheritance", 1),
+            "main.tscn": ("scene_instance", 1), "loader.gd": ("script_literal", 2),
+        })
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

@@ -14,6 +14,17 @@ class Reference:
     reference_type: str
 
 
+def describe_edge(edge):
+    origin = {
+        "scene.inherited": "scene_inheritance",
+        "scene.instance": "scene_instance",
+        "ext_resource": "resource_declaration",
+    }.get(edge.reference_type)
+    if origin is None:
+        origin = "script_literal" if edge.reference_type.startswith("gdscript.") else edge.reference_type
+    return {**asdict(edge), "origin": origin}
+
+
 def resource_name(value):
     path = value.removeprefix("res://")
     parts = path.split("/")
@@ -64,7 +75,7 @@ def run_cli(args, scan):
     complete = result.exit_code != 2
     if args.format == "json":
         report = {"schema_version": 1, "target": target, "complete": complete,
-                  "chains": [[asdict(edge) for edge in chain] for chain in chains],
+                  "chains": [[describe_edge(edge) for edge in chain] for chain in chains],
                   "limitations": "Static references only. One shortest chain per dependent."}
         print(json.dumps(report, ensure_ascii=True, indent=2))
     else:
