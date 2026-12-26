@@ -53,3 +53,8 @@ PR comparison reads the original spelling of committed paths. The local
 directory name can be normalized to resolve a Windows alias without changing
 the spelling compared inside the selected Git trees. Quote project paths with
 spaces in shell invocations and carry JSON strings as UTF-8.
+
+For regression comparisons, pin the tool version, rules, baseline and source
+commit. Compare static findings in emitted order, including source, line,
+reference and code. Execution reports may include machine-specific properties
+and should be retained separately from static diagnostic comparisons.

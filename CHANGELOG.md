@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.64.0
+
+- Enforce repeatable static JSON diagnostics across interpreter hash seeds.
+
 ## 0.63.0
 
 - Identify the executed Godot binary and the Python and OS environment in matrix reports.
