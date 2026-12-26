@@ -1,3 +1,3 @@
-# Fixture Doctor v0.58.0
+# Fixture Doctor v0.59.0
 
-- Render CI matrix results as a filterable offline HTML overview.
+- Verify missing-resource diagnostics against three pinned public Godot demos using disposable project copies.

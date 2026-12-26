@@ -14,6 +14,26 @@
         "out_of_scope": 0
       },
       "findings": []
+    },
+    "missing_resource": {
+      "path": "gui/pause_menu_singleplayer.tscn",
+      "expected": {
+        "exit_code": 1,
+        "counts": {
+          "files_scanned": 29,
+          "references_checked": 71,
+          "problems": 1,
+          "out_of_scope": 0
+        },
+        "findings": [
+          {
+            "code": "MISSING_RESOURCE",
+            "source": "game_singleplayer.tscn",
+            "line": 6,
+            "reference": "res://gui/pause_menu_singleplayer.tscn"
+          }
+        ]
+      }
     }
   },
   {
@@ -31,6 +51,38 @@
         "out_of_scope": 0
       },
       "findings": []
+    },
+    "missing_resource": {
+      "path": "models/cube.mesh",
+      "expected": {
+        "exit_code": 1,
+        "counts": {
+          "files_scanned": 8,
+          "references_checked": 14,
+          "problems": 3,
+          "out_of_scope": 0
+        },
+        "findings": [
+          {
+            "code": "MISSING_RESOURCE",
+            "source": "cubelib.tres",
+            "line": 3,
+            "reference": "res://models/cube.mesh"
+          },
+          {
+            "code": "MISSING_RESOURCE",
+            "source": "level.tscn",
+            "line": 5,
+            "reference": "res://models/cube.mesh"
+          },
+          {
+            "code": "MISSING_RESOURCE",
+            "source": "player/cubio.tscn",
+            "line": 4,
+            "reference": "res://models/cube.mesh"
+          }
+        ]
+      }
     }
   },
   {
@@ -48,6 +100,44 @@
         "out_of_scope": 0
       },
       "findings": []
+    },
+    "missing_resource": {
+      "path": "player/bullet.png",
+      "expected": {
+        "exit_code": 1,
+        "counts": {
+          "files_scanned": 16,
+          "references_checked": 41,
+          "problems": 4,
+          "out_of_scope": 0
+        },
+        "findings": [
+          {
+            "code": "MISSING_RESOURCE",
+            "source": "coin/coin.tscn",
+            "line": 6,
+            "reference": "res://player/bullet.png"
+          },
+          {
+            "code": "MISSING_RESOURCE",
+            "source": "enemy/enemy.tscn",
+            "line": 5,
+            "reference": "res://player/bullet.png"
+          },
+          {
+            "code": "MISSING_RESOURCE",
+            "source": "player/bullet.tscn",
+            "line": 4,
+            "reference": "res://player/bullet.png"
+          },
+          {
+            "code": "MISSING_RESOURCE",
+            "source": "player/player.tscn",
+            "line": 5,
+            "reference": "res://player/bullet.png"
+          }
+        ]
+      }
     }
   }
 ]

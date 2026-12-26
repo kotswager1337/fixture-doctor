@@ -1,9 +1,40 @@
 """Run the pinned public-project checks against supplied Git checkouts."""
 import argparse
 import json
+import shutil
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
+
+
+
+def scan(cli, project):
+    result = subprocess.run(
+        [cli, "check", str(project), "--format", "json"],
+        capture_output=True, text=True, encoding="utf-8", check=False,
+    )
+    report = json.loads(result.stdout)
+    return {
+        "exit_code": result.returncode,
+        "counts": report["counts"],
+        "findings": [
+            {key: item[key] for key in ("code", "source", "line", "reference")}
+            for item in report["findings"]
+        ],
+    }
+
+
+def scan_missing(cli, project, resource):
+    relative = Path(resource)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"Expected a relative resource path: {resource}")
+    with tempfile.TemporaryDirectory() as temporary:
+        copied = Path(temporary) / "project"
+        shutil.copytree(project, copied)
+        target = copied / relative
+        target.unlink()
+        return scan(cli, copied)
 
 
 def main():
@@ -11,6 +42,7 @@ def main():
     parser.add_argument("checkout_root", type=Path)
     parser.add_argument("--cli", default="fixture-doctor")
     parser.add_argument("--observe", action="store_true", help="Print current results without comparing expected output")
+    parser.add_argument("--mutations", action="store_true", help="Test removed assets in temporary project copies")
     args = parser.parse_args()
     manifest = json.loads(Path(__file__).with_name("public_corpus.json").read_text(encoding="utf-8"))
     mismatches = []
@@ -22,22 +54,18 @@ def main():
         ).strip()
         if commit != case["commit"]:
             parser.error(f"{checkout}: expected {case['commit']}, got {commit}")
-        result = subprocess.run(
-            [args.cli, "check", str(checkout / case["project"]), "--format", "json"],
-            capture_output=True, text=True, encoding="utf-8", check=False,
-        )
-        report = json.loads(result.stdout)
-        summary = {
-            "exit_code": result.returncode,
-            "counts": report["counts"],
-            "findings": [
-                {key: item[key] for key in ("code", "source", "line", "reference")}
-                for item in report["findings"]
-            ],
-        }
+        project = checkout / case["project"]
+        summary = scan(args.cli, project)
         observed[case["id"]] = summary
         if not args.observe and summary != case["expected"]:
             mismatches.append(case["id"])
+        if args.mutations:
+            mutation = case["missing_resource"]
+            summary = scan_missing(args.cli, project, mutation["path"])
+            key = case["id"] + "-missing-resource"
+            observed[key] = summary
+            if not args.observe and summary != mutation["expected"]:
+                mismatches.append(key)
     print(json.dumps(observed, indent=2, ensure_ascii=True))
     if mismatches:
         print(f"Corpus results changed: {', '.join(mismatches)}", file=sys.stderr)

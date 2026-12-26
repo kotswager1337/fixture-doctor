@@ -19,3 +19,21 @@ The pinned [upstream Godot demos](https://github.com/godotengine/godot-demo-proj
 For reproducible negative cases, run `python examples/release_demos.py`. These first-party fixtures remove an ignored texture from a fresh clone and remove an asset referenced by an unchanged scene on a test PR. The upstream check produced no confirmed defects to reproduce.
 
 To reproduce the published counts exactly, use the v0.29.0 wheel. Newer analyzer versions cover additional formats and can be compared using --observe.
+
+## Negative cases from the pinned projects
+
+Run the following command against the same checkout.
+
+```powershell
+python examples/run_public_corpus.py corpus --mutations
+```
+
+The runner copies each project to a temporary directory, removes the selected resource and compares the full list of diagnostic codes, files, lines and references. The copied upstream projects are temporary and are omitted from this release.
+
+| Project | Removed resource | Expected missing references |
+| --- | --- | --- |
+| 2D platformer | gui/pause_menu_singleplayer.tscn | 1 |
+| 3D kinematic character | models/cube.mesh | 3 |
+| 2D physics platformer | player/bullet.png | 4 |
+
+Each unmodified project must exit 0. Each mutation must exit 1. These controlled failures exercise actual project references at the pinned commit. The baseline projects pass and the deletions are created for this test.
