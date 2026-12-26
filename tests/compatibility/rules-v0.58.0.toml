@@ -1,0 +1,2 @@
+[rules]
+CASE_MISMATCH = "warning"

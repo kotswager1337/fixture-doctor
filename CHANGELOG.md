@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.60.0
+
+- Replay historical rule and baseline inputs and convert saved reports from v0.55.0 and v0.58.0.
+
 ## 0.59.0
 
 - Verify missing-resource diagnostics against three pinned public Godot demos using disposable project copies.

@@ -33,3 +33,11 @@ The demos use synthetic projects and run locally. Use an opt-in pilot only after
 | verify-artifact, init-ci, suggest-fixes, apply-fix | Verify bytes and metadata, preview workflow/config and deterministically apply one approved source edit. |
 
 Use fixture-doctor COMMAND --help for exact options. Commands generally return 0 for completion, 1 for a finding/failure, and 2 for invalid or incomplete analysis. Commands that build or run trusted code mark the completed stages. Preview commands can succeed when a report contains a negative finding. Compare report schema_version per command and tolerate extra fields. Existing configuration and baseline formats remain readable; optional features require explicit arguments. 
+
+### Compatibility with earlier releases
+
+Version 0.60.0 replays JSON captured from the published 0.55.0 and 0.58.0 wheels.
+Existing rules TOML and schema 1 baselines from 0.58.0 can be passed directly to
+check. Historical schema 4 check reports can be rendered with html-report or
+converted with sarif. Preserve the report's optional rule_decisions field when
+converting to SARIF so warnings and exceptions retain their levels.

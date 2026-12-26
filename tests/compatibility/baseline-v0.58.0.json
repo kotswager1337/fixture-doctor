@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "code": "CASE_MISMATCH",
+      "source": "main.tscn",
+      "reference": "res://assets/Player.svg",
+      "reference_type": "ext_resource",
+      "found": "res://assets/player.svg",
+      "count": 1
+    },
+    {
+      "code": "MISSING_RESOURCE",
+      "source": "main.tscn",
+      "reference": "res://assets/background.svg",
+      "reference_type": "ext_resource",
+      "found": null,
+      "count": 1
+    },
+    {
+      "code": "MACHINE_PATH",
+      "source": "project.godot",
+      "reference": "C:/Users/DemoAuthor/Desktop/icon.png",
+      "reference_type": "project.config/icon",
+      "found": null,
+      "count": 1
+    }
+  ]
+}

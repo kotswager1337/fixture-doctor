@@ -1,0 +1,73 @@
+{
+  "schema_version": 4,
+  "tool_version": "0.55.0",
+  "status": "FAIL",
+  "exit_code": 1,
+  "counts": {
+    "files_scanned": 2,
+    "references_checked": 4,
+    "problems": 3,
+    "out_of_scope": 0
+  },
+  "scope": {
+    "engine": "Godot 4",
+    "resource_headers": [
+      ".tscn",
+      ".tres"
+    ],
+    "gdscript_calls": [
+      "load",
+      "preload"
+    ],
+    "project_settings": [
+      "application/run/main_scene",
+      "application/config/icon",
+      "autoload/*"
+    ],
+    "excluded_directories": [
+      ".git",
+      ".godot"
+    ],
+    "follows_redirections": false,
+    "uid_evidence": "tracked or local .uid sidecars beside regular resources"
+  },
+  "findings": [
+    {
+      "code": "CASE_MISMATCH",
+      "source": "main.tscn",
+      "line": 3,
+      "reference": "res://assets/Player.svg",
+      "hint": "Match the capitalization of each directory and file.",
+      "severity": "problem",
+      "found": "res://assets/player.svg",
+      "reference_type": "ext_resource",
+      "certainty": "confirmed",
+      "finding_id": "94121acab7862b1cf375daa90d1cd846c399f5eb8eee1180e5715bd9ef9875aa"
+    },
+    {
+      "code": "MISSING_RESOURCE",
+      "source": "main.tscn",
+      "line": 4,
+      "reference": "res://assets/background.svg",
+      "hint": "No directory entry matches 'background.svg'.",
+      "severity": "problem",
+      "found": null,
+      "reference_type": "ext_resource",
+      "certainty": "confirmed",
+      "finding_id": "4de04bbbe9409311ceac59b53c03e88da190e00ac9218c70c5209f19c6025979"
+    },
+    {
+      "code": "MACHINE_PATH",
+      "source": "project.godot",
+      "line": 6,
+      "reference": "C:/Users/DemoAuthor/Desktop/icon.png",
+      "hint": "Use a project-relative res:// path.",
+      "severity": "problem",
+      "found": null,
+      "reference_type": "project.config/icon",
+      "certainty": "confirmed",
+      "finding_id": "f31d105f3bb17a605b012fcd9c9e539da6b0311a35d75ae9a79f724af3e2f9af"
+    }
+  ],
+  "uid_checks": []
+}
