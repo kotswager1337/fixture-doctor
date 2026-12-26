@@ -1,3 +1,3 @@
-# Fixture Doctor v0.61.0
+# Fixture Doctor v0.62.0
 
-- Distinguish unavailable commits, tree and blob failures, and partial PR coverage in JSON.
+- Lock down Unicode, whitespace, and case-sensitive comparison inside committed project trees.
