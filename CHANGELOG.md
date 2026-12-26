@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.67.0
+
+- Identify explicit animation and animation-library links in static dependency chains.
+
 ## 0.66.0
 
 - Mark explicit inherited-scene property overrides without dropping the base dependency chain.
