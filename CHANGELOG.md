@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.59.0
+
+- Verify missing-resource diagnostics against three pinned public Godot demos using disposable project copies.
+
 ## 0.58.0
 
 - Render CI matrix results as a filterable offline HTML overview.
