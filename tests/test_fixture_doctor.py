@@ -84,6 +84,20 @@ class FixtureDoctorTest(unittest.TestCase):
         chain = next(chain for chain in json.loads(graph.stdout)["chains"] if len(chain) == 2)
         self.assertEqual([edge["origin"] for edge in chain], ["animation_library", "animation_resource"])
 
+    def test_release_68_detects_stale_import_sidecar_with_existing_asset(self):
+        self.write("assets/icon.svg", "<svg/>")
+        sidecar = self.write("assets/icon.svg.import", '[remap]\nimporter="texture"\n'
+                             '[deps]\nsource_file="res://assets/icon.svg"\n'
+                             'dest_files=["res://.godot/imported/icon.ctex"]\n')
+        valid = self.cli("inspect-imports", self.root)
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        self.assertEqual(json.loads(valid.stdout)["checked_sidecars"], 1)
+        sidecar.write_text('[deps]\nsource_file="res://assets/gone.svg"\n', encoding="utf-8")
+        stale = self.cli("inspect-imports", self.root)
+        self.assertEqual(stale.returncode, 1, stale.stderr)
+        self.assertEqual([item["code"] for item in json.loads(stale.stdout)["findings"]],
+                         ["IMPORT_SOURCE_MISMATCH", "IMPORT_SOURCE_MISSING"])
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

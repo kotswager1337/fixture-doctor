@@ -297,3 +297,8 @@ Run fixture-doctor check ./game --cache local-cache.json to reuse parsed declara
 Split check-all ./repo --format json across --shard 1/2 and --shard 2/2 on the same commit and config. Merge the resulting JSON files with fixture-doctor merge-shards one.json two.json. The combined report matches the ordinary JSON check-all result. Missing, invalid and repeated reports return 2.
 
 See [Pilot and public interfaces](docs/PILOT.md) for a clean install, report compatibility and the three acceptance demos.
+
+Run fixture-doctor inspect-imports ./game to check source paths in existing
+Godot .import sidecars. Keep generated .godot/imported files out of version
+control. This static check leaves importer-specific decoding and rebuilds to
+the Godot editor.
