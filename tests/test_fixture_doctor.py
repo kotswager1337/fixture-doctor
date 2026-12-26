@@ -71,6 +71,19 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual([edge["target"] for edge in chain], ["base.tscn", "missing.svg"])
         self.assertEqual(chain[1]["properties"][0]["context"], "assigned")
 
+    def test_release_67_animation_library_keeps_missing_animation_and_scene_chain(self):
+        self.write("library.tres", '[ext_resource type="Animation" path="res://walk.tres" id="1_walk"]\n')
+        self.write("animated.tscn", '[ext_resource type="AnimationLibrary" path="res://library.tres" id="1_lib"]\n')
+        result = self.cli("check", self.root, "--format", "json")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        finding, = json.loads(result.stdout)["findings"]
+        self.assertEqual((finding["code"], finding["source"], finding["line"]),
+                         ("MISSING_RESOURCE", "library.tres", 1))
+        graph = self.cli("dependents", self.root, "walk.tres", "--format", "json")
+        self.assertEqual(graph.returncode, 0, graph.stderr)
+        chain = next(chain for chain in json.loads(graph.stdout)["chains"] if len(chain) == 2)
+        self.assertEqual([edge["origin"] for edge in chain], ["animation_library", "animation_resource"])
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

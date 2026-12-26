@@ -107,10 +107,11 @@ def scene_instances(lines):
     return instances
 
 
-def scene_property_uses(lines):
+def scene_annotations(lines, is_scene):
     declarations_by_id = {}
+    animation_types = {}
     uses = defaultdict(list)
-    inherited = "scene.inherited" in scene_instances(lines).values()
+    inherited = is_scene and "scene.inherited" in scene_instances(lines).values()
     node = None
     for number, line in enumerate(lines, 1):
         parts = tokens(line.strip())
@@ -126,6 +127,8 @@ def scene_property_uses(lines):
                     attributes[parts[index]] = parts[index + 2][1:-1]
             if parts[1] == "ext_resource" and "id" in attributes:
                 declarations_by_id[attributes["id"]] = number
+                if attributes.get("type") in {"Animation", "AnimationLibrary"}:
+                    animation_types[number] = attributes["type"]
             if parts[1] == "node" and "name" in attributes:
                 parent = attributes.get("parent")
                 context = ("override" if inherited and parent is not None
@@ -139,7 +142,7 @@ def scene_property_uses(lines):
         if match and match[2] in declarations_by_id:
             name, context = node
             uses[declarations_by_id[match[2]]].append(PropertyUse(name, match[1], number, context))
-    return uses
+    return uses, animation_types
 
 
 def declarations(lines, settings, *, scene=False):
@@ -452,9 +455,11 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                 entries = tuple(declarations(lines, settings, scene=source.suffix.lower() == ".tscn"))
             if parse_cache is not None and len(parse_cache) < 4096 and len(contents) <= 65536:
                 parse_cache[key] = entries
-        property_uses = {}
-        if source.suffix.lower() == ".tscn":
-            property_uses = scene_property_uses(contents.decode("utf-8-sig").splitlines())
+        property_uses, animation_types = {}, {}
+        if source.suffix.lower() in {".tscn", ".tres"}:
+            property_uses, animation_types = scene_annotations(
+                contents.decode("utf-8-sig").splitlines(), source.suffix.lower() == ".tscn",
+            )
         result.files_scanned += 1
         for line, reference, valid, reference_type, uid in entries:
             def report(code, hint, severity="problem", found=None):
@@ -479,7 +484,8 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                 else:
                     if not any(part.casefold() in EXCLUDED for part in target.split("/")[:-1]):
                         result.references.append(Reference(source.relative_to(root).as_posix(), line, target,
-                                                           reference_type, tuple(property_uses.get(line, ()))))
+                                                           reference_type, tuple(property_uses.get(line, ())),
+                                                           animation_types.get(line)))
             if uid is not None:
                 pairs.append((source, line, path, uid))
             if check_reference(root, path, report, nested_projects=nested_projects, directory_cache=directory_cache):

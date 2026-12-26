@@ -65,3 +65,8 @@ scenes are marked override. The base dependency remains in static impact:
 the base scene can still need that resource to load. Dynamic assignments,
 arrays, dictionaries and implicit inherited properties are outside this
 property attribution.
+
+Animation dependencies cover explicit AnimationLibrary and Animation external
+resources in text scenes and resources. NodePath tracks identify nodes and
+properties rather than project files. Evaluating those paths, binary animation
+formats and dynamically built or loaded animations requires separate checks.

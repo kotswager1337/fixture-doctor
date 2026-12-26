@@ -20,6 +20,7 @@ class Reference:
     target: str
     reference_type: str
     properties: tuple[PropertyUse, ...] = ()
+    resource_class: str | None = None
 
 
 def describe_edge(edge):
@@ -30,6 +31,8 @@ def describe_edge(edge):
     }.get(edge.reference_type)
     if origin is None:
         origin = "script_literal" if edge.reference_type.startswith("gdscript.") else edge.reference_type
+    if edge.resource_class in {"Animation", "AnimationLibrary"}:
+        origin = "animation_resource" if edge.resource_class == "Animation" else "animation_library"
     data = asdict(edge)
     data["properties"] = list(data["properties"])
     return {**data, "origin": origin}

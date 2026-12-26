@@ -1,3 +1,3 @@
-# Fixture Doctor v0.66.0
+# Fixture Doctor v0.67.0
 
-- Mark explicit inherited-scene property overrides without dropping the base dependency chain.
+- Identify explicit animation and animation-library links in static dependency chains.
