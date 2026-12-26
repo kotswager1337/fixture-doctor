@@ -48,3 +48,8 @@ side as complete, partial or unavailable. Counts of excluded references and
 confirmed problems are separate. A complete scan can contain out-of-scope
 references. When the overall analysis is incomplete, inspect both sides'
 observed_problems and treat new/resolved classifications as provisional.
+
+PR comparison reads the original spelling of committed paths. The local
+directory name can be normalized to resolve a Windows alias without changing
+the spelling compared inside the selected Git trees. Quote project paths with
+spaces in shell invocations and carry JSON strings as UTF-8.

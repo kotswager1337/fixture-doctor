@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.62.0
+
+- Lock down Unicode, whitespace, and case-sensitive comparison inside committed project trees.
+
 ## 0.61.0
 
 - Distinguish unavailable commits, tree and blob failures, and partial PR coverage in JSON.

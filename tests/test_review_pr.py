@@ -266,6 +266,25 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(partial["coverage"]["head"]["out_of_scope_count"], 1)
         self.assertEqual(partial["counts"]["existing"], 1)
 
+    def test_release_62_unicode_project_paths_keep_exact_git_spelling(self):
+        old = self.project
+        project = old.with_name("Zażółć Demo")
+        old.rename(project)
+        asset = project / "assets" / "Łódź texture.svg"
+        asset.write_text(TEXTURE, encoding="utf-8")
+        source = project / "scenes" / "Scène café.tscn"
+        source.write_text(scene("res://assets/Łódź texture.svg"), encoding="utf-8")
+        base = self.commit()
+        source.write_text(scene("res://assets/łódź texture.svg"), encoding="utf-8")
+        head = self.commit()
+        result = review(project, base, head)
+        self.assertEqual(result["project_dir"], "examples/Zażółć Demo")
+        self.assertEqual(result["head_commit"], head)
+        self.assertTrue(result["complete"], result)
+        problem, = result["new"]
+        self.assertEqual((problem["code"], problem["source"], problem["found"]),
+                         ("CASE_MISMATCH", "scenes/Scène café.tscn", "res://assets/Łódź texture.svg"))
+
     def test_missing_commit_keeps_available_scan(self):
         result = review(self.project, "nonexistent-ref", self.passed)
         self.assertEqual(result["exit_code"], 2)
