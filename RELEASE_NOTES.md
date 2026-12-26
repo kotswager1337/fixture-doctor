@@ -1,3 +1,3 @@
-# Fixture Doctor v0.62.0
+# Fixture Doctor v0.63.0
 
-- Lock down Unicode, whitespace, and case-sensitive comparison inside committed project trees.
+- Identify the executed Godot binary and the Python and OS environment in matrix reports.

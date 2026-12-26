@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.63.0
+
+- Identify the executed Godot binary and the Python and OS environment in matrix reports.
+
 ## 0.62.0
 
 - Lock down Unicode, whitespace, and case-sensitive comparison inside committed project trees.
