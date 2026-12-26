@@ -1,3 +1,3 @@
-# Fixture Doctor v0.59.0
+# Fixture Doctor v0.60.0
 
-- Verify missing-resource diagnostics against three pinned public Godot demos using disposable project copies.
+- Replay historical rule and baseline inputs and convert saved reports from v0.55.0 and v0.58.0.

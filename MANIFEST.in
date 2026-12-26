@@ -14,3 +14,5 @@ include examples/engine_matrix.py
 recursive-include examples/export_demo *.gd *.json *.cfg
 include examples/incremental_benchmark.py
 include examples/pilot_demo.py
+
+recursive-include tests/compatibility *.json *.toml
