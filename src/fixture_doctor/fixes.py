@@ -9,6 +9,7 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
+from .graph import dependency_chains
 from .scan import redirected, scan
 
 
@@ -73,6 +74,7 @@ def proposals(root, result):
 def add_command(commands):
     parser = commands.add_parser("suggest-fixes", help="Preview deterministic resource path corrections")
     parser.add_argument("project", type=Path)
+    parser.add_argument("--format", choices=("diff", "json"), default="diff")
     parser.add_argument("--save-plan", type=Path, help="Record proposed hashes for approval")
     apply = commands.add_parser("apply-fix", help="Apply a previously approved deterministic correction")
     apply.add_argument("project", type=Path)
@@ -98,6 +100,20 @@ def run_cli(args):
             with args.save_plan.open("x", encoding="utf-8") as file:
                 json.dump(data, file, indent=2)
                 file.write("\n")
+        if args.format == "json":
+            drafts = []
+            for source, _, _, diff, messages in records:
+                scenes = sorted({chain[0].source for chain in dependency_chains(result.references, source)
+                                 if chain[0].source.lower().endswith(".tscn")})
+                drafts.append({"source": source, "diff": diff, "messages": messages, "dependent_scenes": scenes})
+            options = []
+            for check in result.uid_checks:
+                if check["status"] == "conflict" and len(check["uid_paths"]) > 1:
+                    options.append({"source": check["source"], "line": check["line"],
+                                    "reference": check["path"], "candidates": check["uid_paths"]})
+            print(json.dumps({"schema_version": 1, "proposals": drafts, "ambiguous": options},
+                             ensure_ascii=True, indent=2))
+            return 0
         for _, _, _, diff, messages in records:
             sys.stdout.buffer.write(diff.encode("utf-8"))
             for message in messages:

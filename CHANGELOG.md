@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.79.0
+
+- Emit a structured patch preview with dependent scenes and unresolved candidate choices.
+
 ## 0.78.0
 
 - Explain a saved finding by ID, including source, scope, and the recorded effective rule.

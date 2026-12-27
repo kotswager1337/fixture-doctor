@@ -207,6 +207,18 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(match["finding"]["source"], "scene.tscn")
         self.assertEqual(match["rule_decision"]["effective_level"], "warning")
 
+    def test_release_79_fix_preview_shows_dependent_scenes_and_diff(self):
+        self.write("assets/player.svg", "<svg/>")
+        original = self.write("nested.tscn", resource("res://assets/Player.svg"))
+        self.write("main.tscn", '[ext_resource type="PackedScene" path="res://nested.tscn" id="1"]')
+        result = self.cli("suggest-fixes", self.root, "--format", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        draft, = json.loads(result.stdout)["proposals"]
+        self.assertEqual(draft["source"], "nested.tscn")
+        self.assertEqual(draft["dependent_scenes"], ["main.tscn"])
+        self.assertIn("res://assets/player.svg", draft["diff"])
+        self.assertIn("res://assets/Player.svg", original.read_text(encoding="utf-8"))
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))
