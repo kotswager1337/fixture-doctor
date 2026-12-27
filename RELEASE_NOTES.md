@@ -1,3 +1,4 @@
-# Fixture Doctor v0.67.0
+# Fixture Doctor v0.68.0
 
-- Identify explicit animation and animation-library links in static dependency chains.
+- Check that Godot import sidecars reference the correct, existing source files.
+- Preserve partial import diagnostics when a folder is unreadable or an entry disappears.

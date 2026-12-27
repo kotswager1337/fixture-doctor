@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.68.0
+
+- Check that Godot import sidecars reference the correct, existing source files.
+
 ## 0.67.0
 
 - Identify explicit animation and animation-library links in static dependency chains.

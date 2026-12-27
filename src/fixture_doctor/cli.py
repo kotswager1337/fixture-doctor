@@ -95,6 +95,9 @@ def main(argv=None):
     rules.add_command(commands)
     shards.add_command(commands)
     html_report.add_command(commands)
+    from . import imports
+
+    imports.add_command(commands)
     init_ci.add_command(commands)
     verify_artifact.add_command(commands)
     matrix_report.add_command(commands)
@@ -140,6 +143,8 @@ def main(argv=None):
         return matrix_report.run_cli(args)
     if args.command == "verify-artifact":
         return verify_artifact.run_cli(args)
+    if args.command == "inspect-imports":
+        return imports.run_cli(args)
     if args.command == "init-ci":
         return init_ci.run_cli(args)
     if args.command == "html-report":
