@@ -5,6 +5,9 @@ from collections import defaultdict, deque
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 
+from .cache import Cache
+
+
 @dataclass(frozen=True)
 class PropertyUse:
     node: str
@@ -74,16 +77,21 @@ def add_command(commands):
     parser = commands.add_parser("dependents", help="Find direct and transitive static resource dependents")
     parser.add_argument("project", type=Path)
     parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
+    parser.add_argument("--cache", type=Path, help="Reuse unchanged parsed declarations while rebuilding dependencies")
     parser.add_argument("--format", choices=("text", "json"), default="text")
 
 
 def run_cli(args, scan):
     try:
         target = resource_name(args.resource)
-    except ValueError as error:
+        root = Path(os.path.abspath(args.project))
+        cache = Cache(args.cache, root, ["dependents"]) if args.cache else None
+        result = scan(root, parse_cache=cache)
+        if cache is not None and result.exit_code != 2:
+            cache.save()
+    except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 2
-    result = scan(Path(os.path.abspath(args.project)))
     chains = list(dependency_chains(result.references, target))
     complete = result.exit_code != 2
     if args.format == "json":
