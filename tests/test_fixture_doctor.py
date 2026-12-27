@@ -234,6 +234,22 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(details["new"], [])
         self.assertEqual(source.read_bytes(), original)
 
+    def test_release_84_cached_graph_matches_full_scan_after_add_rename_delete(self):
+        cache = self.root.parent / "graph-cache.json"
+        current = self.write("a.tscn", resource("res://missing.svg"))
+        for expected, change in (
+                ({"a.tscn"}, lambda: None),
+                ({"a.tscn", "b.tscn"}, lambda: self.write("b.tscn", resource("res://missing.svg"))),
+                ({"a.tscn", "c.tscn"}, lambda: (self.root / "b.tscn").rename(self.root / "c.tscn")),
+                ({"c.tscn"}, current.unlink)):
+            change()
+            args = ("dependents", self.root, "missing.svg", "--format", "json")
+            cached = self.cli(*args, "--cache", cache)
+            full = self.cli(*args)
+            self.assertEqual((cached.returncode, full.returncode), (0, 0), cached.stderr)
+            self.assertEqual(cached.stdout, full.stdout)
+            self.assertEqual({chain[0]["source"] for chain in json.loads(full.stdout)["chains"]}, expected)
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.84.0
+
+- Refresh dependency graphs using cached declarations and verify parity after add, rename and removal.
+
 ## 0.83.0
 
 - Reuse the committed tree for reviews of the same revision and verify identical diagnostics.
