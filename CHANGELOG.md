@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.70.0
+
+- Allow users to require an explicit start scene and matching resource paths in a TOML policy.
+
 ## 0.69.0
 
 - Check explicit localized resource variants in project.godot and identify the affected locale.
