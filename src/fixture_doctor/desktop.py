@@ -30,8 +30,15 @@ def stop_process(process):
 
 def run_desktop(args):
     result = {"schema_version": 1, "status": "ERROR", "reason": None, "exit_code": 2, "process_exit_code": None}
-    if not args.ready.strip() or args.timeout <= 0 or "\r" in args.ready or "\n" in args.ready:
+    steps = [value.partition("=") for value in getattr(args, "step", [])]
+    if args.ready:
+        steps.append(("ready", "=", args.ready))
+    if (not steps or args.timeout <= 0 or len({label for label, _, _ in steps}) != len(steps)
+            or any(not label.strip() or not separator or not value.strip() or "\r" in value or "\n" in value
+                   for label, separator, value in steps)):
         return {**result, "reason": "invalid_readiness_or_timeout"}
+    completed = []
+    result["completed_steps"] = completed
     file = args.executable.resolve(strict=False)
     if not file.is_file():
         return {**result, "reason": "executable_missing"}
@@ -63,8 +70,12 @@ def run_desktop(args):
                         if code is not None and not block and pending:
                             portions.append(pending)
                             pending = b""
-                        if any(line.rstrip(b"\r").decode("utf-8", errors="replace") == args.ready for line in portions):
-                            return {**result, "status": "PASS", "reason": "ready", "exit_code": 0}
+                        for line in portions:
+                            label, _, expected = steps[len(completed)]
+                            if line.rstrip(b"\r").decode("utf-8", errors="replace") == expected:
+                                completed.append(label)
+                                if len(completed) == len(steps):
+                                    return {**result, "status": "PASS", "reason": "ready", "exit_code": 0}
                         if code is not None and not block:
                             return {**result, "status": "FAIL", "reason": "crash" if code else "exited_before_ready",
                                     "exit_code": 1, "process_exit_code": code}
@@ -85,7 +96,9 @@ def add_command(commands):
     parser.add_argument("executable", type=Path)
     parser.add_argument("--bundle", type=Path, help="Copy this complete bundle and run its executable from the copy")
     parser.add_argument("--argument", action="append", default=[], help="Pass one program argument; use --argument=VALUE")
-    parser.add_argument("--ready", required=True, help="Exact readiness line emitted on stdout or stderr")
+    parser.add_argument("--ready", help="Exact final readiness line emitted on stdout or stderr")
+    parser.add_argument("--step", action="append", default=[], metavar="LABEL=LINE",
+                        help="Require an exact output line before the next step (repeatable)")
     parser.add_argument("--timeout", type=float, default=30)
     parser.add_argument("--trusted", required=True, action="store_true")
 
