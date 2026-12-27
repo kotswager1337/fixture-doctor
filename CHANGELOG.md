@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.69.0
+
+- Check explicit localized resource variants in project.godot and identify the affected locale.
+
 ## 0.68.0
 
 - Check that Godot import sidecars reference the correct, existing source files.

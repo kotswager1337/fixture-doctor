@@ -20,7 +20,8 @@ SCOPE = {
     "engine": "Godot 4",
     "resource_headers": [".tscn", ".tres"],
     "gdscript_calls": ["load", "preload"],
-    "project_settings": ["application/run/main_scene", "application/config/icon", "autoload/*"],
+    "project_settings": ["application/run/main_scene", "application/config/icon", "autoload/*",
+                         "internationalization/locale/translation_remaps"],
     "excluded_directories": sorted(EXCLUDED),
     "follows_redirections": False,
     "uid_evidence": "tracked or local .uid sidecars beside regular resources",
@@ -145,7 +146,71 @@ def scene_annotations(lines, is_scene):
     return uses, animation_types
 
 
+def localization_declarations(lines):
+    active = False
+    mapping = []
+    for number, line in enumerate(lines, 1):
+        parts = tokens(line.strip())
+        if not parts:
+            continue
+        if parts[0] == "[":
+            active = parts == ["[", "internationalization", "]"]
+            continue
+        if not active:
+            continue
+        if parts[:2] == ["locale/translation_remaps", "="]:
+            mapping = []
+            parts = parts[2:]
+        elif not mapping:
+            continue
+        mapping.extend((number, part) for part in parts)
+        if mapping[-1][1] == "}":
+            yield from parse_localization_mapping(mapping)
+            mapping = []
+    if mapping:
+        yield mapping[0][0], "locale/translation_remaps", False, "localization.remap", None
+
+
+def parse_localization_mapping(mapping):
+    pattern = re.compile(r'^"(?P<base>.+)":PackedStringArray\((?P<alternatives>.*)\)$')
+    if mapping[0][1] != "{":
+        yield mapping[0][0], "locale/translation_remaps", False, "localization.remap", None
+        return
+    offset = 1
+    while offset < len(mapping) - 1:
+        number, raw = mapping[offset]
+        close = next((index for index in range(offset, len(mapping)) if mapping[index][1] == ")"), None)
+        if close is None:
+            yield number, raw, False, "localization.remap", None
+            return
+        group = [part for _, part in mapping[offset:close + 1]]
+        if not quoted(raw) or group[1:4] != [":", "PackedStringArray", "("]:
+            yield number, raw, False, "localization.remap", None
+            return
+        alternatives = mapping[offset + 4:close]
+        if len(alternatives) % 2 == 0 and alternatives:
+            yield number, raw, False, "localization.remap", None
+            return
+        for index, (line, token) in enumerate(alternatives):
+            if index % 2:
+                if token != ",":
+                    yield line, token, False, "localization.remap", None
+                    return
+            else:
+                path, separator, locale = token[1:-1].rpartition(":") if quoted(token) else ("", "", "")
+                valid = bool(separator and path.startswith("res://") and re.fullmatch(r"[a-zA-Z0-9_-]+", locale))
+                yield line, path if valid else token, valid, f"localization.remap.{locale}" if valid else "localization.remap", None
+        offset = close + 1
+        if offset < len(mapping) - 1:
+            if mapping[offset][1] != ",":
+                yield number, raw, False, "localization.remap", None
+                return
+            offset += 1
+
+
 def declarations(lines, settings, *, scene=False):
+    if settings:
+        yield from localization_declarations(lines)
     instances = scene_instances(lines) if scene else {}
     section = None
     for number, line in enumerate(lines, 1):

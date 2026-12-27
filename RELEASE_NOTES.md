@@ -1,4 +1,4 @@
-# Fixture Doctor v0.68.0
+# Fixture Doctor v0.69.0
 
-- Check that Godot import sidecars reference the correct, existing source files.
-- Preserve partial import diagnostics when a folder is unreadable or an entry disappears.
+- Check explicit localized resource variants in project.godot and identify the affected locale.
+- Includes the verified import traversal correction from the revised v0.68.0.
