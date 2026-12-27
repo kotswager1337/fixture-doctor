@@ -98,6 +98,16 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual([item["code"] for item in json.loads(stale.stdout)["findings"]],
                          ["IMPORT_SOURCE_MISMATCH", "IMPORT_SOURCE_MISSING"])
 
+    def test_release_69_names_the_affected_locale_in_a_missing_remap(self):
+        self.write("project.godot", 'config_version=5\n[internationalization]\nlocale/translation_remaps={\n'
+                   '"res://voice.ogg": PackedStringArray("res://voice-en.ogg:en", "res://voice-pl.ogg:pl_PL")\n}\n')
+        self.write("voice-en.ogg", b"sample")
+        output = self.cli("check", self.root, "--format", "json")
+        self.assertEqual(output.returncode, 1, output.stderr)
+        finding, = json.loads(output.stdout)["findings"]
+        self.assertEqual((finding["code"], finding["line"], finding["reference"], finding["reference_type"]),
+                         ("MISSING_RESOURCE", 4, "res://voice-pl.ogg", "localization.remap.pl_PL"))
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))
