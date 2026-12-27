@@ -1,4 +1,4 @@
-# Fixture Doctor v0.82.0
+# Fixture Doctor v0.83.0
 
-- Preserve CI negative-test reports and record the precise tool and project revisions for trusted runs.
+- Reuse the committed tree for reviews of the same revision and verify identical diagnostics.
 - Includes the verified import traversal correction from the revised v0.68.0.

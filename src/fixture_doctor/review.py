@@ -161,6 +161,7 @@ def review(project, base, head, *, use_cache=True):
         diagnostics.append({"code": code, "side": side, "message": message})
 
     trees, roots, problems, references = {}, {}, {}, {}
+    shared_trees = {}
     try:
         repository, path = repository_project(project)
     except (GitError, OSError, ValueError, subprocess.TimeoutExpired) as error:
@@ -175,7 +176,12 @@ def review(project, base, head, *, use_cache=True):
                 continue
             report[f"{side}_commit"] = commit
             try:
-                tree = trees[side] = CommitTree(repository, commit, path, blob_cache=blobs)
+                tree = shared_trees.get(commit) if use_cache else None
+                if tree is None:
+                    tree = CommitTree(repository, commit, path, blob_cache=blobs)
+                    if use_cache and not tree.read_error:
+                        shared_trees[commit] = tree
+                trees[side] = tree
                 root = roots[side] = TreePath(tree, path)
                 result = scan(root, use_cache=use_cache, parse_cache=declarations)
                 references[side] = result.references
@@ -194,8 +200,11 @@ def review(project, base, head, *, use_cache=True):
                 record_incomplete("TREE_SCAN_FAILED", f"{side}: {error}", side)
         if len(problems) == 2:
             try:
-                renames, limitations = rename_sources(repository, path, report["base_commit"], report["head_commit"],
-                                                       (trees["base"], trees["head"]))
+                if report["base_commit"] == report["head_commit"]:
+                    renames, limitations = {}, []
+                else:
+                    renames, limitations = rename_sources(repository, path, report["base_commit"], report["head_commit"],
+                                                           (trees["base"], trees["head"]))
                 report.update(renames=renames, limitations=limitations)
             except (GitError, OSError, subprocess.TimeoutExpired) as error:
                 record_incomplete("RENAME_INSPECTION_FAILED", f"Could not inspect Git rename information. {error}")

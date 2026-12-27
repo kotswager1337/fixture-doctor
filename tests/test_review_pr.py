@@ -298,6 +298,16 @@ class ReviewTests(unittest.TestCase):
             with self.subTest(base=base):
                 validator.validate(review(self.project, base, head))
 
+    def test_release_83_same_commit_reuses_tree_without_changing_report(self):
+        import fixture_doctor.review as review_module
+        with patch.object(review_module, "CommitTree", wraps=review_module.CommitTree) as constructor:
+            cached = review(self.project, self.base, self.base)
+            self.assertEqual(constructor.call_count, 1)
+        with patch.object(review_module, "CommitTree", wraps=review_module.CommitTree) as constructor:
+            uncached = review(self.project, self.base, self.base, use_cache=False)
+            self.assertEqual(constructor.call_count, 2)
+        self.assertEqual(cached, uncached)
+
     def test_missing_commit_keeps_available_scan(self):
         result = review(self.project, "nonexistent-ref", self.passed)
         self.assertEqual(result["exit_code"], 2)
