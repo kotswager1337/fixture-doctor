@@ -70,3 +70,9 @@ Animation dependencies cover explicit AnimationLibrary and Animation external
 resources in text scenes and resources. NodePath tracks identify nodes and
 properties rather than project files. Evaluating those paths, binary animation
 formats and dynamically built or loaded animations requires separate checks.
+
+Run python examples/agent_repair_demo.py after installing the wheel. The demo
+renames a texture, reads the check JSON, previews a source patch, checks the
+patch in a disposable copy and explicitly approves it in the demo project.
+A coding agent can reproduce these steps through the same CLI. Inspect
+verified.resolved and after.findings for the outcome.
