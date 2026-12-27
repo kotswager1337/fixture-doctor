@@ -119,6 +119,7 @@ def add_compare_command(commands):
     parser.add_argument("head", type=Path)
     parser.add_argument("--max-growth-bytes", type=int)
     parser.add_argument("--fail-on-removal", action="store_true")
+    parser.add_argument("--details", action="store_true", help="Include before and after byte counts and digests")
 
 
 def run_compare(args):
@@ -142,5 +143,10 @@ def run_compare(args):
     report = {"schema_version": 1, "added": added, "removed": removed, "changed": changed,
               "base_bytes": old_bytes, "head_bytes": new_bytes, "delta_bytes": delta, "limit_exceeded": exceeded,
               "exit_code": code}
+    if args.details:
+        report["entries"] = [
+            {"path": path, "before": base.get(path), "after": head.get(path)}
+            for path in sorted(removed + added + changed)
+        ]
     print(json.dumps(report, ensure_ascii=True, indent=2))
     return code
