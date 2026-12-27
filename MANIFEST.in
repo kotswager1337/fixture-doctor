@@ -16,3 +16,5 @@ include examples/incremental_benchmark.py
 include examples/pilot_demo.py
 
 recursive-include tests/compatibility *.json *.toml
+
+include examples/agent_repair_demo.py

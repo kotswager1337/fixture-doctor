@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.81.0
+
+- Add a runnable agent repair demo from asset rename to approved patch and clean rescan.
+
 ## 0.80.0
 
 - Evaluate an approved patch in a temporary project and report resolved, new and remaining findings.
