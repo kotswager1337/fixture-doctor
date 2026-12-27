@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.80.0
+
+- Evaluate an approved patch in a temporary project and report resolved, new and remaining findings.
+
 ## 0.79.0
 
 - Emit a structured patch preview with dependent scenes and unresolved candidate choices.
