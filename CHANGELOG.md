@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.82.0
+
+- Preserve CI negative-test reports and record the precise tool and project revisions for trusted runs.
+
 ## 0.81.0
 
 - Add a runnable agent repair demo from asset rename to approved patch and clean rescan.
