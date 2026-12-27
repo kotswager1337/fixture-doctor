@@ -276,6 +276,18 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertIn('id="stage"', html)
         self.assertIn("main.tscn:8", html)
 
+    def test_release_87_incomplete_history_does_not_infer_resolution(self):
+        item = {"finding_id": "issue", "severity": "problem"}
+        first = self.write("first.json", json.dumps({"schema_version": 4, "exit_code": 1, "findings": [item]}))
+        partial = self.write("partial.json", json.dumps({"schema_version": 4, "exit_code": 2, "findings": []}))
+        final = self.write("final.json", json.dumps({"schema_version": 4, "exit_code": 0, "findings": []}))
+        result = self.cli("report-history", f"v1={first}", f"v2={partial}", f"v3={final}")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        rows = json.loads(result.stdout)["releases"]
+        self.assertEqual(rows[1]["resolved"], [])
+        self.assertEqual(rows[2]["compared_to"], "v1")
+        self.assertEqual(rows[2]["resolved"], ["issue"])
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.87.0
+
+- Compare verification history by release while keeping incomplete evidence separate.
+
 ## 0.86.0
 
 - Browse multi-project HTML findings by project, finding code and scan stage.
