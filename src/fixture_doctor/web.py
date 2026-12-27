@@ -29,7 +29,7 @@ class BundleHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def test_bundle(args):
-    result = {"schema_version": 1, "status": "ERROR", "reason": None, "exit_code": 2, "failed_requests": []}
+    result = {"schema_version": 1, "status": "ERROR", "reason": None, "exit_code": 2, "failed_requests": [], "console_errors": [], "browser_version": None}
     index = args.entry
     if Path(index).name != index or index in {".", ".."} or not IDENTIFIER.fullmatch(args.ready) or args.timeout <= 0:
         return {**result, "reason": "invalid_entry_readiness_or_timeout"}
@@ -50,6 +50,7 @@ def test_bundle(args):
                 with sync_playwright() as playwright:
                     executable = str(args.chromium.resolve()) if args.chromium else None
                     with playwright.chromium.launch(executable_path=executable, headless=True) as browser:
+                        result["browser_version"] = browser.version
                         context = browser.new_context(service_workers="block")
                         context.route("**/*", lambda route: route.continue_()
                                       if route.request.url.startswith(origin + "/") else route.abort())
@@ -68,6 +69,12 @@ def test_bundle(args):
                         page.on("response", on_response)
                         page.on("requestfailed", on_failure)
                         page.on("pageerror", lambda error: errors.append(str(error)))
+
+                        def on_console(message):
+                            if message.type == "error" and len(result["console_errors"]) < 20:
+                                result["console_errors"].append(message.text[:512])
+
+                        page.on("console", on_console)
                         reason = None
                         try:
                             page.goto(origin + "/" + index, wait_until="load", timeout=args.timeout * 1000)
@@ -78,9 +85,10 @@ def test_bundle(args):
                             reason = "timeout"
                         except Error as error:
                             reason = str(error)
-                        if failed or errors or reason:
+                        if failed or errors or reason or result["console_errors"]:
                             return {**result, "status": "FAIL", "exit_code": 1, "page_errors": errors,
-                                    "reason": "boot_file_failed" if failed else "page_error" if errors else reason}
+                                    "reason": ("boot_file_failed" if failed else "page_error" if errors else
+                                               reason or "console_error")}
                         return {**result, "status": "PASS", "reason": "ready", "exit_code": 0}
             finally:
                 server.shutdown()
