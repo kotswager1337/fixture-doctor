@@ -124,6 +124,19 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(invalid.returncode, 2)
         self.assertIn("PROJECT_POLICY_ERROR", invalid.stderr)
 
+    def test_release_72_pack_contract_rejects_missing_member_and_wrong_platform_format(self):
+        contract = self.write("release.toml", '[platform.windows]\nformat="zip"\n'
+                              'required=["game.exe","runtime.json"]\nmax_uncompressed_bytes=4\n')
+        archive = self.root / "game.zip"
+        with zipfile.ZipFile(archive, "w") as bundle:
+            bundle.writestr("game.exe", "game")
+        check = self.cli("check-pack", archive, "--contract", contract, "--platform", "windows")
+        self.assertEqual(check.returncode, 1, check.stderr)
+        self.assertEqual(json.loads(check.stdout)["missing"], ["runtime.json"])
+        wrong = self.cli("check-pack", archive.with_suffix(".pck"), "--contract", contract, "--platform", "windows")
+        self.assertEqual(wrong.returncode, 1, wrong.stderr)
+        self.assertEqual(json.loads(wrong.stdout)["violations"], ["wrong_format"])
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

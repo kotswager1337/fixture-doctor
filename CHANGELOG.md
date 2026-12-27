@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.72.0
+
+- Validate release ZIP formats, required members and uncompressed size per platform.
+
 ## 0.71.0
 
 - Record verified submodule commits, observed LFS pointers and selected Godot executable in clone reports.

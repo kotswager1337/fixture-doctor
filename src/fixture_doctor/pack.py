@@ -3,6 +3,7 @@ import json
 import re
 import stat
 import sys
+import tomllib
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -68,6 +69,49 @@ def run_cli(args):
         return 2
     print(json.dumps(report, ensure_ascii=True, indent=2))
     return 0
+
+def add_policy_command(commands):
+    parser = commands.add_parser("check-pack", help="Validate a release ZIP against a platform contract")
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--contract", type=Path, required=True)
+    parser.add_argument("--platform", required=True)
+
+
+def run_policy(args):
+    try:
+        with args.contract.open("rb") as stream:
+            data = tomllib.load(stream)
+        policy = data["platform"][args.platform]
+        if not isinstance(policy, dict) or set(policy) != {"required", "format", "max_uncompressed_bytes"}:
+            raise ValueError("A platform requires required, format and max_uncompressed_bytes.")
+        required, format_name, limit = (policy[key] for key in ("required", "format", "max_uncompressed_bytes"))
+        if format_name != "zip" or type(limit) is not int or limit < 0:
+            raise ValueError("Use format=zip and a nonnegative byte limit.")
+        if not isinstance(required, list) or not all(isinstance(item, str) and zip_path(item) for item in required):
+            raise ValueError("required must list archive-relative paths.")
+        reasons = []
+        missing = []
+        if args.archive.suffix.casefold() != ".zip":
+            reasons.append("wrong_format")
+            total = None
+        else:
+            report = inventory(args.archive)
+            files = {item["path"]: item for item in report["files"]}
+            missing = sorted(set(required) - files.keys())
+            total = sum(item["size"] for item in files.values())
+            if missing:
+                reasons.append("required_file_missing")
+            if total > limit:
+                reasons.append("size_limit_exceeded")
+        result = {"schema_version": 1, "platform": args.platform, "violations": reasons,
+                  "missing": missing, "total_uncompressed_bytes": total,
+                  "max_uncompressed_bytes": limit, "exit_code": int(bool(reasons))}
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
+        print(f"PACK_CONTRACT_ERROR  {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, ensure_ascii=True, indent=2))
+    return result["exit_code"]
+
 
 def add_compare_command(commands):
     parser = commands.add_parser("compare-packs", help="Compare ZIP package files and uncompressed bytes")
