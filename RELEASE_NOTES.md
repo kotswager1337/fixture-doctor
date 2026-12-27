@@ -1,4 +1,4 @@
-# Fixture Doctor v0.89.0
+# Fixture Doctor v0.90.0
 
-- Report oversized and invalid sources as incomplete without discarding confirmed diagnostics.
+- Verify the installed CLI outside the source tree and check the source distribution for required files.
 - Includes the verified import traversal correction from the revised v0.68.0.
