@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.90.0
+
+- Verify the installed CLI outside the source tree and check the source distribution for required files.
+
 ## 0.89.0
 
 - Report oversized and invalid sources as incomplete without discarding confirmed diagnostics.
