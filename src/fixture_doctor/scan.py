@@ -14,6 +14,7 @@ from .graph import PropertyUse, Reference, resource_name
 
 
 SHADER_SUFFIXES = {".gdshader", ".gdshaderinc"}
+MAX_SOURCE_BYTES = 16 * 1024 * 1024
 SOURCE_SUFFIXES = {".tscn", ".tres", ".gd", ".gltf"} | SHADER_SUFFIXES
 EXCLUDED = {".git", ".godot"}
 SCOPE = {
@@ -482,7 +483,14 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
     def read(source):
         nonlocal enabled
         try:
+            size = getattr(source.lstat(), "st_size", 0)
+            if size > MAX_SOURCE_BYTES:
+                add("SOURCE_TOO_LARGE", source, "Source exceeds the 16 MiB analysis limit.", "error")
+                return
             contents = source.read_bytes()
+            if len(contents) > MAX_SOURCE_BYTES:
+                add("SOURCE_TOO_LARGE", source, "Source exceeds the 16 MiB analysis limit.", "error")
+                return
         except OSError as error:
             add("READ_ERROR", source, error.strerror or "The source could not be read.", "error")
             return

@@ -1,4 +1,4 @@
-# Fixture Doctor v0.88.0
+# Fixture Doctor v0.89.0
 
-- Filter repair previews by code and source while rejecting stale approvals and preserving unrelated edits.
+- Report oversized and invalid sources as incomplete without discarding confirmed diagnostics.
 - Includes the verified import traversal correction from the revised v0.68.0.
