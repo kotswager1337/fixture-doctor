@@ -138,7 +138,7 @@ def checkout(git, remote, ref, work, clone):
     return resolve_commit(git.run, clone, "HEAD")
 
 
-def repositories(git, clone):
+def repositories(git, clone, verified):
     pending = [clone]
     while pending:
         root = pending.pop()
@@ -152,10 +152,11 @@ def repositories(git, clone):
                 actual = git.run(submodule, "rev-parse", "--verify", "HEAD").strip()
                 if actual != expected:
                     raise VerificationError(f"Submodule {submodule.relative_to(clone)} is at the wrong commit.")
+                verified.append({"path": submodule.relative_to(clone).as_posix(), "commit": actual.decode("ascii")})
                 pending.append(submodule)
 
 
-def hydrate_lfs(git, clone, roots):
+def hydrate_lfs(git, clone, roots, evidence):
     count = 0
     for root in roots:
         listing = git.run(root, "lfs", "ls-files", "--json", "--include=", "--exclude=", "HEAD",
@@ -164,6 +165,8 @@ def hydrate_lfs(git, clone, roots):
             files = json.loads(listing)["files"] or []
         except (ValueError, KeyError, TypeError) as error:
             raise VerificationError("Git LFS did not return a valid JSON listing.") from error
+        observed = {"path": root.relative_to(clone).as_posix(), "pointers": len(files), "verified": 0}
+        evidence.append(observed)
         if not files:
             continue
         git.run(root, "lfs", "install", "--local", "--skip-repo")
@@ -178,6 +181,7 @@ def hydrate_lfs(git, clone, roots):
             if digest != item["oid"]:
                 raise VerificationError(f"Git LFS content does not match the pointer for {path.relative_to(clone)}.")
             count += 1
+            observed['verified'] += 1
     return count
 
 
@@ -321,11 +325,13 @@ def verify(args, *, local_remote=None):
             git = git_stage()
             git.run(clone, "submodule", "update", "--init", "--recursive", "--checkout",
                     failure="Could not download and check out the recorded submodule commits.")
-            roots = list(repositories(git, clone))
+            stages[name]["verified"] = []
+            roots = list(repositories(git, clone, stages[name]["verified"]))
             stages[name].update(status="PASS", count=len(roots) - 1)
 
             name = "git_lfs"
-            stages[name]["files_materialized"] = hydrate_lfs(git_stage(), clone, roots)
+            stages[name]["repositories"] = []
+            stages[name]["files_materialized"] = hydrate_lfs(git_stage(), clone, roots, stages[name]["repositories"])
             stages[name]["status"] = "PASS"
 
             name = "resources"
@@ -341,7 +347,7 @@ def verify(args, *, local_remote=None):
             if run_engine:
                 name = "engine"
                 godot, report["godot_version"] = engine_version(args.godot or "godot", work)
-                stages[name]["status"] = "PASS"
+                stages[name].update(status="PASS", executable=Path(godot).name)
 
                 name = "import"
                 engine_run(godot, root, stages[name], args.import_timeout, "--import")

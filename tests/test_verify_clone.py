@@ -36,6 +36,16 @@ class CloneTests(unittest.TestCase):
     def verify(self, *options):
         return clone.verify(self.args(*options), local_remote=self.remote)
 
+    def test_release_71_reports_fresh_clone_scope_before_resource_failure(self):
+        missing, _ = create_demo(self.remote)
+        result = self.verify("--ref", "missing")
+        self.assertEqual(result["commit"], missing)
+        self.assertEqual(result["stages"]["submodules"]["verified"], [])
+        self.assertEqual(result["stages"]["git_lfs"]["repositories"], [{"path": ".", "pointers": 0, "verified": 0}])
+        self.assertFalse(result["stages"]["engine"]["executed"])
+        self.assertEqual(result["failed_stage"], "resources")
+        self.assertTrue((self.remote / "assets/player.svg").is_file())
+
     def test_ignored_author_asset_and_annotated_tag(self):
         missing, _ = create_demo(self.remote)
         self.assertTrue((self.remote / "assets/player.svg").is_file())

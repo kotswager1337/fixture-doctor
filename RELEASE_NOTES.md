@@ -1,4 +1,4 @@
-# Fixture Doctor v0.70.0
+# Fixture Doctor v0.71.0
 
-- Allow users to require an explicit start scene and matching resource paths in a TOML policy.
+- Record verified submodule commits, observed LFS pointers and selected Godot executable in clone reports.
 - Includes the verified import traversal correction from the revised v0.68.0.
