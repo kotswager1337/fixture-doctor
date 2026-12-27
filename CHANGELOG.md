@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.91.0
+
+- Document first PR onboarding and exercise the rejected and repaired revisions in a fresh repository.
+
 ## 0.90.0
 
 - Verify the installed CLI outside the source tree and check the source distribution for required files.
