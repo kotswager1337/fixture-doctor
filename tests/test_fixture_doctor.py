@@ -303,6 +303,18 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertTrue(selected.read_text().startswith("; changed"))
         self.assertEqual(other.read_text(), "; my local edit\n")
 
+    def test_release_89_reports_oversized_and_invalid_sources_without_losing_other_findings(self):
+        oversized = self.write("Zażółć large.tscn", b"")
+        with oversized.open("r+b") as stream:
+            stream.truncate(16 * 1024 * 1024 + 1)
+        self.write("bad.tscn", b"\xff")
+        self.write("normal.tscn", resource("res://missing.svg"))
+        result = self.cli("check", self.root, "--format", "json")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        codes = {item["source"]: item["code"] for item in json.loads(result.stdout)["findings"]}
+        self.assertEqual(codes, {"Zażółć large.tscn": "SOURCE_TOO_LARGE", "bad.tscn": "READ_ERROR",
+                                 "normal.tscn": "MISSING_RESOURCE"})
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

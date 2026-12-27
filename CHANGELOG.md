@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.89.0
+
+- Report oversized and invalid sources as incomplete without discarding confirmed diagnostics.
+
 ## 0.88.0
 
 - Filter repair previews by code and source while rejecting stale approvals and preserving unrelated edits.
