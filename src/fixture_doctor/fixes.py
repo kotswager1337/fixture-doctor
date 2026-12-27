@@ -29,10 +29,11 @@ def suggested_replacements(result):
                 yield item, next(iter(choices)), "One regular resource has the declared UID sidecar."
 
 
-def proposals(root, result):
+def proposals(root, result, codes=()):
     edits = defaultdict(list)
     for item, replacement, reason in suggested_replacements(result):
-        edits[item.source].append((item, replacement, reason))
+        if not codes or item.code in codes:
+            edits[item.source].append((item, replacement, reason))
     for source, suggestions in sorted(edits.items()):
         path = root / source
         info = path.lstat()
@@ -76,6 +77,8 @@ def proposals(root, result):
 def add_command(commands):
     parser = commands.add_parser("suggest-fixes", help="Preview deterministic resource path corrections")
     parser.add_argument("project", type=Path)
+    parser.add_argument("--code", action="append", default=[], help="Preview only this finding code (repeatable)")
+    parser.add_argument("--source", help="Preview only this exact source path")
     parser.add_argument("--format", choices=("diff", "json"), default="diff")
     parser.add_argument("--save-plan", type=Path, help="Record proposed hashes for approval")
     verify = commands.add_parser("verify-fix", help="Rescan an approved correction in a disposable copy")
@@ -96,13 +99,16 @@ def run_cli(args):
         print("FIX_PREVIEW_ERROR  Resolve incomplete scan diagnostics first.", file=sys.stderr)
         return 2
     try:
-        records = list(proposals(root, result))
+        records = [item for item in proposals(root, result, args.code)
+                   if args.source is None or item[0] == args.source]
         if args.save_plan is not None:
             data = {"schema_version": 1, "files": [
                 {"source": source, "before": hashlib.sha256(before).hexdigest(),
                  "after": hashlib.sha256(after).hexdigest()}
                 for source, before, after, _, _ in records
             ]}
+            if args.code:
+                data["codes"] = sorted(set(args.code))
             with args.save_plan.open("x", encoding="utf-8") as file:
                 json.dump(data, file, indent=2)
                 file.write("\n")
@@ -114,7 +120,9 @@ def run_cli(args):
                 drafts.append({"source": source, "diff": diff, "messages": messages, "dependent_scenes": scenes})
             options = []
             for check in result.uid_checks:
-                if check["status"] == "conflict" and len(check["uid_paths"]) > 1:
+                if (check["status"] == "conflict" and len(check["uid_paths"]) > 1
+                        and (args.source is None or check["source"] == args.source)
+                        and (not args.code or "MISSING_RESOURCE" in args.code)):
                     options.append({"source": check["source"], "line": check["line"],
                                     "reference": check["path"], "candidates": check["uid_paths"]})
             print(json.dumps({"schema_version": 1, "proposals": drafts, "ambiguous": options},
@@ -141,7 +149,10 @@ def verified_proposal(root, plan_path, source):
     initial = scan(root)
     if initial.exit_code == 2:
         raise ValueError("Resolve incomplete scan diagnostics first.")
-    selected = next((record for record in proposals(root, initial) if record[0] == source), None)
+    codes = data.get("codes", [])
+    if not isinstance(codes, list) or not all(isinstance(code, str) for code in codes):
+        raise ValueError("Invalid finding codes in approval plan.")
+    selected = next((record for record in proposals(root, initial, codes) if record[0] == source), None)
     if selected is None:
         raise ValueError("The approved correction cannot be verified in the current project.")
     source, before, after, _, _ = selected

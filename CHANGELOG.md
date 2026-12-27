@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.88.0
+
+- Filter repair previews by code and source while rejecting stale approvals and preserving unrelated edits.
+
 ## 0.87.0
 
 - Compare verification history by release while keeping incomplete evidence separate.

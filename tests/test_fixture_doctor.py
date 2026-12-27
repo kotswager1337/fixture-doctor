@@ -288,6 +288,21 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(rows[2]["compared_to"], "v1")
         self.assertEqual(rows[2]["resolved"], ["issue"])
 
+    def test_release_88_filtered_fix_preserves_other_local_edits_and_rejects_stale_source(self):
+        self.write("assets/player.svg", "<svg/>")
+        selected = self.write("selected.tscn", resource("res://assets/Player.svg"))
+        other = self.write("other.tscn", resource("res://assets/Player.svg"))
+        plan = self.root.parent / "approved.json"
+        preview = self.cli("suggest-fixes", self.root, "--code", "CASE_MISMATCH", "--source", "selected.tscn", "--save-plan", plan)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertEqual([row["source"] for row in json.loads(plan.read_text())["files"]], ["selected.tscn"])
+        other.write_text("; my local edit\n", encoding="utf-8")
+        selected.write_text("; changed\n" + selected.read_text(encoding="utf-8"), encoding="utf-8")
+        stale = self.cli("apply-fix", self.root, plan, "--source", "selected.tscn", "--apply")
+        self.assertEqual(stale.returncode, 2)
+        self.assertTrue(selected.read_text().startswith("; changed"))
+        self.assertEqual(other.read_text(), "; my local edit\n")
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))
