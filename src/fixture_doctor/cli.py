@@ -120,6 +120,8 @@ def main(argv=None):
         return 0
     if args.command == "verify-clone":
         return clone.run_cli(args)
+    if args.command == "verify-fix":
+        return fixes.verify_cli(args)
     if args.command == "apply-fix":
         return fixes.apply_cli(args)
     if args.command == "suggest-fixes":

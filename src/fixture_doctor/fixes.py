@@ -6,9 +6,11 @@ import re
 import stat
 import sys
 import tempfile
-from collections import defaultdict
+from collections import Counter, defaultdict
+from dataclasses import asdict
 from pathlib import Path
 
+from .build_export import copy_project
 from .graph import dependency_chains
 from .scan import redirected, scan
 
@@ -76,6 +78,10 @@ def add_command(commands):
     parser.add_argument("project", type=Path)
     parser.add_argument("--format", choices=("diff", "json"), default="diff")
     parser.add_argument("--save-plan", type=Path, help="Record proposed hashes for approval")
+    verify = commands.add_parser("verify-fix", help="Rescan an approved correction in a disposable copy")
+    verify.add_argument("project", type=Path)
+    verify.add_argument("plan", type=Path)
+    verify.add_argument("--source", required=True)
     apply = commands.add_parser("apply-fix", help="Apply a previously approved deterministic correction")
     apply.add_argument("project", type=Path)
     apply.add_argument("plan", type=Path)
@@ -124,26 +130,67 @@ def run_cli(args):
     return 0
 
 
+def verified_proposal(root, plan_path, source):
+    data = json.loads(plan_path.read_text(encoding="utf-8-sig"))
+    if data.get("schema_version") != 1 or not isinstance(data.get("files"), list):
+        raise ValueError("Unsupported approval plan.")
+    choices = [item for item in data["files"] if item.get("source") == source]
+    if len(choices) != 1:
+        raise ValueError("Select exactly one source file recorded in the plan.")
+    plan = choices[0]
+    initial = scan(root)
+    if initial.exit_code == 2:
+        raise ValueError("Resolve incomplete scan diagnostics first.")
+    selected = next((record for record in proposals(root, initial) if record[0] == source), None)
+    if selected is None:
+        raise ValueError("The approved correction cannot be verified in the current project.")
+    source, before, after, _, _ = selected
+    if plan.get("before") != hashlib.sha256(before).hexdigest() or plan.get("after") != hashlib.sha256(after).hexdigest():
+        raise ValueError("Project bytes or proposed correction changed. Generate a fresh preview.")
+    return initial, before, after
+
+
+def verify_cli(args):
+    try:
+        root = Path(os.path.abspath(args.project))
+        with tempfile.TemporaryDirectory(prefix="fixture-doctor-fix-") as directory:
+            copy = Path(directory) / "project"
+            copy_project(root, copy)
+            initial, _, updated = verified_proposal(copy, args.plan, args.source)
+            (copy / args.source).write_bytes(updated)
+            final = scan(copy)
+        before = Counter(item.finding_id for item in initial.findings if item.severity == "problem")
+        after = Counter(item.finding_id for item in final.findings if item.severity == "problem")
+        added = after - before
+        removed = before - after
+
+        def describe(findings, changes):
+            remaining = changes.copy()
+            records = []
+            for item in findings:
+                if item.severity == "problem" and remaining[item.finding_id]:
+                    remaining[item.finding_id] -= 1
+                    records.append(asdict(item))
+            return records
+
+        code = 2 if final.exit_code == 2 else int(bool(added))
+        result = {"schema_version": 1, "before_exit_code": initial.exit_code, "after_exit_code": final.exit_code,
+                  "resolved": sorted(removed.elements()), "new": sorted(added.elements()),
+                  "resolved_findings": describe(initial.findings, removed), "new_findings": describe(final.findings, added),
+                  "remaining": sorted((before & after).elements()), "exit_code": code}
+        print(json.dumps(result, indent=2))
+        return code
+    except (OSError, ValueError, TypeError, AttributeError) as error:
+        print(f"FIX_VERIFY_ERROR  {error}", file=sys.stderr)
+        return 2
+
+
 def apply_cli(args):
     root = Path(os.path.abspath(args.project))
     temporary = None
     try:
-        data = json.loads(args.plan.read_text(encoding="utf-8-sig"))
-        if data.get("schema_version") != 1 or not isinstance(data.get("files"), list):
-            raise ValueError("Unsupported approval plan.")
-        choices = [item for item in data["files"] if item.get("source") == args.source]
-        if len(choices) != 1:
-            raise ValueError("Select exactly one source file recorded in the plan.")
-        plan = choices[0]
-        initial = scan(root)
-        if initial.exit_code == 2:
-            raise ValueError("Resolve incomplete scan diagnostics first.")
-        selected = next((record for record in proposals(root, initial) if record[0] == args.source), None)
-        if selected is None:
-            raise ValueError("The approved correction cannot be verified in the current project.")
-        source, before, after, _, _ = selected
-        if plan.get("before") != hashlib.sha256(before).hexdigest() or plan.get("after") != hashlib.sha256(after).hexdigest():
-            raise ValueError("Project bytes or proposed correction changed. Generate a fresh preview.")
+        source = args.source
+        _, before, after = verified_proposal(root, args.plan, source)
         path = root / source
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
             temporary = Path(file.name)

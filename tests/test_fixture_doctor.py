@@ -219,6 +219,21 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertIn("res://assets/player.svg", draft["diff"])
         self.assertIn("res://assets/Player.svg", original.read_text(encoding="utf-8"))
 
+    def test_release_80_approved_fix_is_rescanned_only_in_a_copy(self):
+        self.write("assets/player.svg", "<svg/>")
+        source = self.write("main.tscn", resource("res://assets/Player.svg"))
+        original = source.read_bytes()
+        plan = self.root.parent / "plan.json"
+        preview = self.cli("suggest-fixes", self.root, "--save-plan", plan)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        done = self.cli("verify-fix", self.root, plan, "--source", "main.tscn")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        details = json.loads(done.stdout)
+        self.assertEqual((details["before_exit_code"], details["after_exit_code"]), (1, 0))
+        self.assertEqual(len(details["resolved"]), 1)
+        self.assertEqual(details["new"], [])
+        self.assertEqual(source.read_bytes(), original)
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))
