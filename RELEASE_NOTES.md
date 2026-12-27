@@ -1,4 +1,4 @@
-# Fixture Doctor v0.78.0
+# Fixture Doctor v0.79.0
 
-- Explain a saved finding by ID, including source, scope, and the recorded effective rule.
+- Emit a structured patch preview with dependent scenes and unresolved candidate choices.
 - Includes the verified import traversal correction from the revised v0.68.0.
