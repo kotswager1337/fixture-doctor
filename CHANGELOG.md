@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.71.0
+
+- Record verified submodule commits, observed LFS pointers and selected Godot executable in clone reports.
+
 ## 0.70.0
 
 - Allow users to require an explicit start scene and matching resource paths in a TOML policy.
