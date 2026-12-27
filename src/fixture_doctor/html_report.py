@@ -15,12 +15,16 @@ code{overflow-wrap:anywhere} .muted{color:GrayText} [hidden]{display:none}
 SCRIPT = """
 const control = document.querySelector('#search');
 const groupFilter = document.querySelector('#group');
+const codeFilter = document.querySelector('#code');
+const stageFilter = document.querySelector('#stage');
 function filterReports() {
     const query = control.value.toLowerCase();
     let shown = 0;
     for (const card of document.querySelectorAll('article')) {
         const matchesGroup = !groupFilter.value || card.closest('section').dataset.group === groupFilter.value;
-        card.hidden = !matchesGroup || !card.textContent.toLowerCase().includes(query);
+        const matchesCode = !codeFilter || !codeFilter.value || codeFilter.value === card.dataset.code;
+        const matchesStage = !stageFilter || !stageFilter.value || stageFilter.value === card.dataset.stage;
+        card.hidden = !matchesGroup || !matchesCode || !matchesStage || !card.textContent.toLowerCase().includes(query);
         if (!card.hidden) shown++;
     }
     for (const group of document.querySelectorAll('section')) {
@@ -30,6 +34,8 @@ function filterReports() {
 }
 control.addEventListener('input', filterReports);
 groupFilter.addEventListener('change', filterReports);
+if (codeFilter) codeFilter.addEventListener('change', filterReports);
+if (stageFilter) stageFilter.addEventListener('change', filterReports);
 """
 
 
@@ -37,8 +43,8 @@ def escape(value):
     return html.escape(str(value), quote=True)
 
 
-def finding_card(item):
-    return (f'<article><strong>{escape(item.get("code", "Finding"))}</strong> '
+def finding_card(item, stage=""):
+    return (f'<article data-code="{escape(item.get("code", ""))}" data-stage="{escape(stage)}"><strong>{escape(item.get("code", "Finding"))}</strong> '
             f'<code>{escape(item.get("source", ""))}:{escape(item.get("line", ""))}</code>'
             f'<div><code>{escape(item.get("reference", ""))}</code></div>'
             f'<p class="muted">{escape(item.get("hint", ""))}</p></article>')
@@ -48,6 +54,7 @@ def render(report):
     if not isinstance(report, dict):
         raise ValueError("Expected a Fixture Doctor report.")
     groups = []
+    codes, stages = set(), set()
     if "new" in report and "existing" in report:
         groups.extend([(label, [finding_card(item) for item in report.get(label.lower(), [])])
                        for label in ("New", "Existing", "Resolved")])
@@ -61,6 +68,16 @@ def render(report):
         for item in report["findings"]:
             types.setdefault(item.get("certainty", item.get("severity", "Findings")), []).append(finding_card(item))
         groups.extend(sorted(types.items()))
+    elif isinstance(report.get("projects"), list):
+        for project in report["projects"]:
+            cards = []
+            for item in project["findings"]:
+                code = item.get("code", "")
+                stage = item.get("stage", "Static check")
+                codes.add(code)
+                stages.add(stage)
+                cards.append(finding_card(item, stage))
+            groups.append((project["project"], cards))
     elif isinstance(report.get("jobs"), list):
         statuses = {}
         for job in report["jobs"]:
@@ -71,7 +88,7 @@ def render(report):
             statuses.setdefault(status, []).append(card)
         groups.extend(sorted(statuses.items()))
     else:
-        raise ValueError("Expected a check, review-pr or matrix-report result.")
+        raise ValueError("Expected a check, check-all, review-pr or matrix-report result.")
     impact_cards = []
     for item in report.get("impact", []):
         target = item["resource"]
@@ -87,6 +104,11 @@ def render(report):
     )
     group_options = "".join(f'<option value="{index}">{escape(label)}</option>'
                             for index, (label, _) in enumerate(visible_groups, 1))
+    filters = ""
+    for key, label, values in (("code", "Finding code", codes), ("stage", "Stage", stages)):
+        if values:
+            options = "".join(f'<option value="{escape(value)}">{escape(value)}</option>' for value in sorted(values))
+            filters += f'<label for="{key}">{label}</label><select id="{key}"><option value="">All</option>{options}</select>'
     total = sum(len(cards) for _, cards in groups)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -96,6 +118,7 @@ def render(report):
 <p class="muted">{escape(report.get("status", ""))}</p>
 <label for="search">Search report items</label><input id="search" type="search">
 <label for="group">Report section</label><select id="group"><option value="">All sections</option>{group_options}</select>
+{filters}
 <p id="shown" aria-live="polite">{total} visible items</p>{groups_html}</main><script>{SCRIPT}</script></body></html>
 """
 

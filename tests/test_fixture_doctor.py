@@ -261,6 +261,21 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(serial.stdout, parallel.stdout)
         self.assertEqual([row["project"] for row in json.loads(parallel.stdout)["projects"]], [".", "a", "b", "c"])
 
+    def test_release_86_multi_project_page_has_escaped_project_and_filter_data(self):
+        path = self.write("projects.json", json.dumps({"projects": [
+            {"project": "team/<demo>", "findings": [{"code": "MISSING_RESOURCE", "source": "main.tscn",
+              "line": 8, "reference": "res://asset.svg"}]},
+        ]}))
+        output = self.root / "report.html"
+        result = self.cli("html-report", path, "--output", output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = output.read_text(encoding="utf-8")
+        self.assertIn("team/&lt;demo&gt;", html)
+        self.assertIn('data-code="MISSING_RESOURCE" data-stage="Static check"', html)
+        self.assertIn('id="code"', html)
+        self.assertIn('id="stage"', html)
+        self.assertIn("main.tscn:8", html)
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))
