@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.83.0
+
+- Reuse the committed tree for reviews of the same revision and verify identical diagnostics.
+
 ## 0.82.0
 
 - Preserve CI negative-test reports and record the precise tool and project revisions for trusted runs.
