@@ -1,4 +1,4 @@
-# Fixture Doctor v0.84.0
+# Fixture Doctor v0.85.0
 
-- Refresh dependency graphs using cached declarations and verify parity after add, rename and removal.
+- Limit concurrent independent project scans while preserving stable report order.
 - Includes the verified import traversal correction from the revised v0.68.0.

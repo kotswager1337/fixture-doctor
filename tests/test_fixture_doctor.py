@@ -250,6 +250,17 @@ class FixtureDoctorTest(unittest.TestCase):
             self.assertEqual(cached.stdout, full.stdout)
             self.assertEqual({chain[0]["source"] for chain in json.loads(full.stdout)["chains"]}, expected)
 
+    def test_release_85_parallel_project_result_matches_serial_result(self):
+        for name in ("b", "a", "c"):
+            self.write(f"{name}/project.godot", "config_version=5")
+            self.write(f"{name}/main.tscn", resource("res://missing.svg"))
+        args = ("check-all", self.root, "--format", "json")
+        serial = self.cli(*args)
+        parallel = self.cli(*args, "--jobs", "3")
+        self.assertEqual((serial.returncode, parallel.returncode), (1, 1), parallel.stderr)
+        self.assertEqual(serial.stdout, parallel.stdout)
+        self.assertEqual([row["project"] for row in json.loads(parallel.stdout)["projects"]], [".", "a", "b", "c"])
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

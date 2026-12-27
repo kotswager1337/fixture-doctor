@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.85.0
+
+- Limit concurrent independent project scans while preserving stable report order.
+
 ## 0.84.0
 
 - Refresh dependency graphs using cached declarations and verify parity after add, rename and removal.
