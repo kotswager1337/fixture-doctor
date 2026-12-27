@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.73.0
+
+- Show before and after per-file size and SHA-256 for changed, added and removed ZIP entries.
+
 ## 0.72.0
 
 - Validate release ZIP formats, required members and uncompressed size per platform.

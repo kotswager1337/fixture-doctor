@@ -137,6 +137,21 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(wrong.returncode, 1, wrong.stderr)
         self.assertEqual(json.loads(wrong.stdout)["violations"], ["wrong_format"])
 
+    def test_release_73_compares_ready_archives_with_before_after_fingerprints(self):
+        first, second = self.root / "first.zip", self.root / "second.zip"
+        for path, members in ((first, {"same": "v1", "removed": "x"}), (second, {"same": "v2", "added": "y"})):
+            with zipfile.ZipFile(path, "w") as bundle:
+                for name, value in members.items():
+                    bundle.writestr(name, value)
+        result = self.cli("compare-packs", first, second, "--details")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entries = json.loads(result.stdout)["entries"]
+        self.assertEqual([entry["path"] for entry in entries], ["added", "removed", "same"])
+        self.assertIsNone(entries[0]["before"])
+        self.assertIsNone(entries[1]["after"])
+        self.assertNotEqual(entries[2]["before"]["sha256"], entries[2]["after"]["sha256"])
+        self.assertEqual(entries[2]["after"]["size"], 2)
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))
