@@ -24,6 +24,12 @@ jobs:
           git init .
           git fetch --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
+      - name: Record workflow revision and selected project revision
+        env:
+          DEMO_COMMIT: ${{ inputs.commit }}
+        run: |
+          mkdir -p artifacts
+          printf 'tool_commit=%s\nproject_commit=%s\n' "$(git rev-parse HEAD)" "$DEMO_COMMIT" > artifacts/revisions.txt
       - name: Prepare isolated verifier
         run: |
           mkdir -p artifacts
@@ -56,4 +62,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: clone-report
-          path: artifacts/clone-report.json
+          path: artifacts/
