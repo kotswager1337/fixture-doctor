@@ -178,6 +178,22 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(report["checks"], {"bytes": "match", "embedded_version": "match", "commit": "claim_compared"})
         self.assertEqual(report["provenance"], "metadata_claim_only")
 
+    def test_release_77_installed_schema_validates_check_report(self):
+        try:
+            from jsonschema import Draft202012Validator
+        except ImportError:
+            self.skipTest("Install jsonschema to validate the packaged schema.")
+        schema = self.cli("report-schema", "check")
+        self.assertEqual(schema.returncode, 0, schema.stderr)
+        validator = Draft202012Validator(json.loads(schema.stdout))
+        self.write("scene.tscn", resource("res://missing.svg"))
+        result = self.cli("check", self.root, "--format", "json")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        report = json.loads(result.stdout)
+        validator.validate(report)
+        del report["findings"][0]["code"]
+        self.assertFalse(validator.is_valid(report))
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))
