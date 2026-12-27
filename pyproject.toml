@@ -21,4 +21,4 @@ fixture-doctor = "fixture_doctor.cli:main"
 version = {attr = "fixture_doctor.__version__"}
 
 [tool.setuptools.package-data]
-fixture_doctor = ["data/*.yml"]
+fixture_doctor = ["data/*.yml", "data/*.schema.json"]

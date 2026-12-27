@@ -285,6 +285,19 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual((problem["code"], problem["source"], problem["found"]),
                          ("CASE_MISMATCH", "scenes/Scène café.tscn", "res://assets/Łódź texture.svg"))
 
+    def test_release_77_validates_pr_report_and_dependency_edges(self):
+        try:
+            from jsonschema import Draft202012Validator
+        except ImportError:
+            self.skipTest("Install jsonschema to validate the packaged schema.")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(main(["report-schema", "review-pr"]), 0)
+        validator = Draft202012Validator(json.loads(output.getvalue()))
+        for base, head in ((self.base, self.failed_commit), ("missing-ref", self.passed)):
+            with self.subTest(base=base):
+                validator.validate(review(self.project, base, head))
+
     def test_missing_commit_keeps_available_scan(self):
         result = review(self.project, "nonexistent-ref", self.passed)
         self.assertEqual(result["exit_code"], 2)

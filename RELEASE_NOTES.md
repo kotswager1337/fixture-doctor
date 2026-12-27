@@ -1,4 +1,4 @@
-# Fixture Doctor v0.76.0
+# Fixture Doctor v0.77.0
 
-- Record export file digests and distinguish verified artifact bytes from source commit claims.
+- Publish versioned JSON schemas for check and review-pr, with validation against actual reports.
 - Includes the verified import traversal correction from the revised v0.68.0.

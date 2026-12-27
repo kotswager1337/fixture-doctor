@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fixture Doctor review-pr report schema 4",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tool_version",
+    "status",
+    "exit_code",
+    "scope",
+    "counts",
+    "new",
+    "existing",
+    "resolved",
+    "complete",
+    "scans",
+    "impact"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 4
+    },
+    "tool_version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "ERROR"
+      ]
+    },
+    "exit_code": {
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "scope": {
+      "type": "object"
+    },
+    "counts": {
+      "type": "object"
+    },
+    "new": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "existing": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "resolved": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "scans": {
+      "type": "object"
+    },
+    "coverage": {
+      "type": "object"
+    },
+    "impact": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "resource",
+          "direct",
+          "scenes"
+        ],
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "direct": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/edge"
+            }
+          },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/edge"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": [
+        "code",
+        "source",
+        "line",
+        "reference",
+        "severity",
+        "finding_id"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reference": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "problem",
+            "error",
+            "scope"
+          ]
+        },
+        "finding_id": {
+          "type": "string"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "source",
+        "line",
+        "target",
+        "reference_type"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "target": {
+          "type": "string"
+        },
+        "reference_type": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

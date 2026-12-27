@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.77.0
+
+- Publish versioned JSON schemas for check and review-pr, with validation against actual reports.
+
 ## 0.76.0
 
 - Record export file digests and distinguish verified artifact bytes from source commit claims.

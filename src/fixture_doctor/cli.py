@@ -110,7 +110,14 @@ def main(argv=None):
     pack.add_compare_command(commands)
     pack.add_policy_command(commands)
     build_export.add_command(commands)
+    schema = commands.add_parser("report-schema", help="Print the JSON Schema for a report format")
+    schema.add_argument("kind", choices=("check", "review-pr"))
     args = parser.parse_args(argv)
+    if args.command == "report-schema":
+        from importlib.resources import files
+
+        print(files("fixture_doctor").joinpath("data", f"{args.kind}-v4.schema.json").read_text(encoding="utf-8"), end="")
+        return 0
     if args.command == "verify-clone":
         return clone.run_cli(args)
     if args.command == "apply-fix":
