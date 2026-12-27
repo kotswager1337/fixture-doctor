@@ -3,6 +3,7 @@ import os
 import stat
 import sys
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path, PurePosixPath
 
@@ -51,6 +52,7 @@ def add_command(commands):
     parser.add_argument("root", type=Path)
     parser.add_argument("--config", type=Path, help="TOML file with an explicit projects array")
     parser.add_argument("--shard", help="One-based INDEX/TOTAL for a JSON report")
+    parser.add_argument("--jobs", type=int, default=1, help="Maximum concurrent project scans (1–32)")
     parser.add_argument("--format", choices=("text", "json"), default="text")
 
 
@@ -64,7 +66,9 @@ def run_cli(args):
     except (OSError, ValueError) as error:
         print(f"PROJECTS_ERROR  {error}", file=sys.stderr)
         return 2
-    projects = []
+    if not 1 <= args.jobs <= 32:
+        print("PROJECTS_ERROR  --jobs must be between 1 and 32.", file=sys.stderr)
+        return 2
     ordered = sorted(selected, key=lambda path: path.relative_to(root).as_posix())
     metadata = None
     if args.shard:
@@ -78,14 +82,20 @@ def run_cli(args):
         metadata = {"index": index, "total": total,
                     "expected_projects": [path.relative_to(root).as_posix() for path in ordered]}
         ordered = ordered[index - 1::total]
-    for project in ordered:
+    def scan_project(project):
         nested = {path for path in discovered if path != project and path.is_relative_to(project)}
         result = scan(project, nested_projects=nested)
-        projects.append({
+        return {
             "project": project.relative_to(root).as_posix(), "exit_code": result.exit_code,
             "files_scanned": result.files_scanned, "references_checked": result.references_checked,
             "findings": [asdict(item) for item in result.findings], "uid_checks": result.uid_checks,
-        })
+        }
+
+    if args.jobs == 1:
+        projects = list(map(scan_project, ordered))
+    else:
+        with ThreadPoolExecutor(max_workers=min(args.jobs, len(ordered))) as executor:
+            projects = list(executor.map(scan_project, ordered))
     code = max(project["exit_code"] for project in projects)
     if args.format == "json":
         report = {"schema_version": 1, "exit_code": code, "projects": projects}
