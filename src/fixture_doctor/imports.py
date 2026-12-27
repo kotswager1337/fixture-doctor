@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -12,16 +13,35 @@ from .scan import EXCLUDED, redirected
 FIELD = re.compile(r'^([a-z_]+)\s*=\s*("(?:\\.|[^"\\])*")\s*$')
 
 
-def import_files(root):
-    for directory, children, names in os.walk(root, followlinks=False):
+def import_files(root, on_error):
+    def walk_error(error):
+        directory = Path(error.filename) if error.filename else root
+        on_error(directory, error)
+
+    for directory, children, names in os.walk(root, followlinks=False, onerror=walk_error):
         folder = Path(directory)
-        children[:] = sorted(name for name in children if name.casefold() not in EXCLUDED
-                             and not redirected((folder / name).lstat()))
+        safe_children = []
+        for name in sorted(children):
+            if name.casefold() in EXCLUDED:
+                continue
+            path = folder / name
+            try:
+                if not redirected(path.lstat()):
+                    safe_children.append(name)
+            except OSError as error:
+                on_error(path, error)
+        children[:] = safe_children
         for name in sorted(names):
-            if name.endswith(".import"):
-                path = folder / name
-                if not redirected(path.lstat()) and path.is_file():
-                    yield path
+            if not name.endswith(".import"):
+                continue
+            path = folder / name
+            try:
+                info = path.lstat()
+            except OSError as error:
+                on_error(path, error)
+                continue
+            if not redirected(info) and stat.S_ISREG(info.st_mode):
+                yield path
 
 
 def fields(path):
@@ -40,8 +60,12 @@ def inspect(root):
     if not (root / "project.godot").is_file():
         raise ValueError("Expected a project.godot file.")
     findings = []
+    def traversal_error(path, error):
+        findings.append({"code": "IMPORT_METADATA_UNREADABLE", "source": path.relative_to(root).as_posix(),
+                         "line": 0, "detail": str(error)})
+
     checked = 0
-    for sidecar in import_files(root):
+    for sidecar in import_files(root, traversal_error):
         checked += 1
         source = sidecar.relative_to(root).as_posix()
         try:
