@@ -302,3 +302,9 @@ Run fixture-doctor inspect-imports ./game to check source paths in existing
 Godot .import sidecars. Keep generated .godot/imported files out of version
 control. This static check leaves importer-specific decoding and rebuilds to
 the Godot editor.
+
+Run fixture-doctor check-policy ./game --policy policy.toml to validate local
+project requirements. Use [project] with require_main_scene = true and, for
+example, required_resources = ["res://assets/icon.svg"]. The main scene rule
+requires an explicit res:// path. A UID-only declaration provides insufficient
+path evidence for this policy.

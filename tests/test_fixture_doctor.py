@@ -108,6 +108,22 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual((finding["code"], finding["line"], finding["reference"], finding["reference_type"]),
                          ("MISSING_RESOURCE", 4, "res://voice-pl.ogg", "localization.remap.pl_PL"))
 
+    def test_release_70_validates_project_policy_requirements_and_invalid_toml(self):
+        path = self.write("policy.toml", '[project]\nrequire_main_scene = true\n'
+                          'required_resources = ["res://needed.svg"]\n')
+        check = self.cli("check-policy", self.root, "--policy", path)
+        self.assertEqual(check.returncode, 1, check.stderr)
+        self.assertEqual([item["code"] for item in json.loads(check.stdout)["findings"]],
+                         ["MAIN_SCENE_NOT_DECLARED", "MISSING_RESOURCE"])
+        self.write("project.godot", 'config_version=5\n[application]\nrun/main_scene="res://main.tscn"\n')
+        self.write("main.tscn", '[gd_scene format=3]\n')
+        self.write("needed.svg", "<svg/>")
+        self.assertEqual(self.cli("check-policy", self.root, "--policy", path).returncode, 0)
+        self.write("policy.toml", '[project]\nrequired_resources = ["res://../outside"]\n')
+        invalid = self.cli("check-policy", self.root, "--policy", path)
+        self.assertEqual(invalid.returncode, 2)
+        self.assertIn("PROJECT_POLICY_ERROR", invalid.stderr)
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

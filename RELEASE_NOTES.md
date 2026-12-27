@@ -1,4 +1,4 @@
-# Fixture Doctor v0.69.0
+# Fixture Doctor v0.70.0
 
-- Check explicit localized resource variants in project.godot and identify the affected locale.
+- Allow users to require an explicit start scene and matching resource paths in a TOML policy.
 - Includes the verified import traversal correction from the revised v0.68.0.
