@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.76.0
+
+- Record export file digests and distinguish verified artifact bytes from source commit claims.
+
 ## 0.75.0
 
 - Capture bounded Chromium console errors and report the browser version in Web startup checks.

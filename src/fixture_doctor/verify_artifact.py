@@ -56,6 +56,9 @@ def verify(args):
     return {"schema_version": 1, "sha256": observed, "version_claim": version,
             "embedded_version": embedded, "commit_claim": commit,
             "provenance": "metadata_claim_only" if commit else "unavailable",
+            "checks": {"bytes": "match" if observed == sha else "mismatch",
+                       "embedded_version": ("match" if embedded == version else "mismatch") if embedded else "unavailable",
+                       "commit": "claim_compared" if args.commit else "not_requested"},
             "failures": failures, "exit_code": int(bool(failures))}
 
 

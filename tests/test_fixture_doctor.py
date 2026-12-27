@@ -164,6 +164,20 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertEqual(passed.returncode, 0, passed.stderr)
         self.assertEqual(json.loads(passed.stdout)["completed_steps"], ["start", "level"])
 
+    def test_release_76_reports_verified_artifact_bytes_and_unverified_commit_claim(self):
+        artifact = self.root / "game.zip"
+        with zipfile.ZipFile(artifact, "w") as archive:
+            archive.writestr("fixture-release.json", '{"version":"1.0.0"}')
+        commit = "a" * 40
+        path = self.write("artifact.json", json.dumps({
+            "version": "1.0.0", "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(), "commit": commit,
+        }))
+        result = self.cli("verify-artifact", artifact, path, "--version", "1.0.0", "--commit", commit)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["checks"], {"bytes": "match", "embedded_version": "match", "commit": "claim_compared"})
+        self.assertEqual(report["provenance"], "metadata_claim_only")
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))
