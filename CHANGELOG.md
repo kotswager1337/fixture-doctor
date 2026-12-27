@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.74.0
+
+- Allow desktop launches to require a named sequence of exact startup signals.
+
 ## 0.73.0
 
 - Show before and after per-file size and SHA-256 for changed, added and removed ZIP entries.

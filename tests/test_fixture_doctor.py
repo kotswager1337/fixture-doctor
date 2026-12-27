@@ -152,6 +152,18 @@ class FixtureDoctorTest(unittest.TestCase):
         self.assertNotEqual(entries[2]["before"]["sha256"], entries[2]["after"]["sha256"])
         self.assertEqual(entries[2]["after"]["size"], 2)
 
+    def test_release_74_desktop_steps_report_progress_and_require_order(self):
+        script = self.write("probe.py", 'print("LEVEL_READY")\nprint("START")\n')
+        args = ("test-desktop", sys.executable, "--trusted", "--step", "start=START", "--step", "level=LEVEL_READY")
+        failed = self.cli(*args, f"--argument={script}")
+        self.assertEqual(failed.returncode, 1, failed.stderr)
+        self.assertEqual(json.loads(failed.stdout)["reason"], "exited_before_ready")
+        self.assertEqual(json.loads(failed.stdout)["completed_steps"], ["start"])
+        script.write_text('print("START")\nprint("LEVEL_READY")\n', encoding="utf-8")
+        passed = self.cli(*args, f"--argument={script}")
+        self.assertEqual(passed.returncode, 0, passed.stderr)
+        self.assertEqual(json.loads(passed.stdout)["completed_steps"], ["start", "level"])
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))
