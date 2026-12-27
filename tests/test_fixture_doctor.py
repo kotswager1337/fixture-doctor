@@ -194,6 +194,19 @@ class FixtureDoctorTest(unittest.TestCase):
         del report["findings"][0]["code"]
         self.assertFalse(validator.is_valid(report))
 
+    def test_release_78_explains_a_saved_finding_and_effective_policy(self):
+        self.write("scene.tscn", resource("res://missing.svg"))
+        rules = self.write("rules.toml", '[rules]\nMISSING_RESOURCE = "warning"')
+        check = self.cli("check", self.root, "--rules", rules, "--format", "json")
+        self.assertEqual(check.returncode, 0, check.stderr)
+        finding, = json.loads(check.stdout)["findings"]
+        report = self.write("report.json", check.stdout)
+        explain = self.cli("explain", "--report", report, "--finding-id", finding["finding_id"])
+        self.assertEqual(explain.returncode, 0, explain.stderr)
+        match, = json.loads(explain.stdout)["matches"]
+        self.assertEqual(match["finding"]["source"], "scene.tscn")
+        self.assertEqual(match["rule_decision"]["effective_level"], "warning")
+
     def test_multiple_resources_uid_and_path_and_project_settings(self):
         self.write("assets/player.png", b"\x00\xff")
         self.write("data.tres", resource("res://assets/player.png"))

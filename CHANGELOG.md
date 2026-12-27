@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.78.0
+
+- Explain a saved finding by ID, including source, scope, and the recorded effective rule.
+
 ## 0.77.0
 
 - Publish versioned JSON schemas for check and review-pr, with validation against actual reports.
