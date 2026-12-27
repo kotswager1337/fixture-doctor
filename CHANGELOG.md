@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.86.0
+
+- Browse multi-project HTML findings by project, finding code and scan stage.
+
 ## 0.85.0
 
 - Limit concurrent independent project scans while preserving stable report order.
