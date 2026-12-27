@@ -1,4 +1,6 @@
+import hashlib
 import json
+import re
 import os
 import shutil
 import stat
@@ -30,6 +32,9 @@ def copy_project(source, target):
 def run_export(args):
     result = {"schema_version": 1, "preset": args.preset, "mode": args.mode, "status": "ERROR",
               "reason": None, "godot_version": None, "diagnostics": [], "exit_code": 2}
+    commit = getattr(args, "source_commit", None)
+    if commit is not None and not re.fullmatch(r"[a-f0-9]{40}", commit):
+        return {**result, "reason": "invalid_source_commit_claim"}
     source = Path(os.path.abspath(args.project))
     destination = Path(os.path.abspath(args.output))
     if args.timeout <= 0 or not args.preset.strip() or args.preset.startswith("-"):
@@ -75,20 +80,28 @@ def run_export(args):
                 )))
                 return {**result, "reason": "missing_template" if missing_template else "project_or_preset_error",
                         "diagnostics": diagnostics or combined.splitlines()[-30:], "status": "FAIL", "exit_code": 1}
+            files = [built] if args.mode == "pack" else sorted(outputs.iterdir())
+            artifacts = []
+            for item in files:
+                if redirected(item.lstat()) or not item.is_file():
+                    raise ValueError("Export produced an unsupported output entry.")
+                with item.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                artifacts.append({"path": item.name, "size": item.stat().st_size, "sha256": digest})
             if args.mode == "pack":
                 with built.open("rb") as stream, destination.open("xb") as target:
                     shutil.copyfileobj(stream, target)
             else:
                 destination.mkdir()
                 try:
-                    for item in sorted(outputs.iterdir()):
-                        if redirected(item.lstat()) or not item.is_file():
-                            raise ValueError("Export produced an unsupported output entry.")
+                    for item in files:
                         shutil.copyfile(item, destination / item.name)
                 except (OSError, ValueError):
                     shutil.rmtree(destination)
                     raise
-            return {**result, "status": "PASS", "exit_code": 0, "output": destination.name}
+            return {**result, "status": "PASS", "exit_code": 0, "output": destination.name,
+                    "artifacts": artifacts, "source_commit_claim": commit,
+                    "source_commit_verification": "metadata_claim_only" if commit else "unavailable"}
     except (OSError, ValueError) as error:
         return {**result, "reason": "project_or_destination_error", "diagnostics": [str(error)]}
 
@@ -97,6 +110,7 @@ def add_command(commands):
     parser = commands.add_parser("build-export", help="Export a trusted project in a temporary copy")
     parser.add_argument("project", type=Path)
     parser.add_argument("--preset", required=True)
+    parser.add_argument("--source-commit", help="Record a full Git commit as an owner-supplied claim")
     parser.add_argument("--godot", required=True, help="Trusted Godot editor executable")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--mode", choices=("pack", "debug"), default="pack")
