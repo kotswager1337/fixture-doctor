@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.75.0
+
+- Capture bounded Chromium console errors and report the browser version in Web startup checks.
+
 ## 0.74.0
 
 - Allow desktop launches to require a named sequence of exact startup signals.
