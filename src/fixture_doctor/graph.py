@@ -24,6 +24,7 @@ class Reference:
     reference_type: str
     properties: tuple[PropertyUse, ...] = ()
     resource_class: str | None = None
+    declaration_end: int | None = None
 
 
 def describe_edge(edge):

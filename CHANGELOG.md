@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.109.0
+
+- Record line ranges for multiline resource declarations in dependency graphs.
+
 ## 0.108.0
 
 - Parse multiline external resource declarations at their opening line.

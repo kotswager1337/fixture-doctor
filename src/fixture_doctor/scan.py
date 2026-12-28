@@ -549,11 +549,21 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                 entries = tuple(declarations(lines, settings, scene=source.suffix.lower() == ".tscn"))
             if parse_cache is not None and len(parse_cache) < 4096 and len(contents) <= 65536:
                 parse_cache[key] = entries
-        property_uses, animation_types = {}, {}
+        property_uses, animation_types, declaration_ends = {}, {}, {}
         if source.suffix.lower() in {".tscn", ".tres"}:
             property_uses, animation_types = scene_annotations(
                 contents.decode("utf-8-sig").splitlines(), source.suffix.lower() == ".tscn",
             )
+        if source.suffix.lower() in {".tscn", ".tres"}:
+            raw_lines = contents.decode("utf-8-sig").splitlines()
+            for start, _ in resource_headers(raw_lines):
+                end = start
+                while end <= len(raw_lines) and not raw_lines[end - 1].strip().endswith("]"):
+                    if end > start and raw_lines[end - 1].lstrip().startswith("["):
+                        break
+                    end += 1
+                if end > start and end <= len(raw_lines) and raw_lines[end - 1].strip().endswith("]"):
+                    declaration_ends[start] = end
         result.files_scanned += 1
         for line, reference, valid, reference_type, uid in entries:
             def report(code, hint, severity="problem", found=None):
@@ -579,7 +589,7 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
                     if not any(part.casefold() in EXCLUDED for part in target.split("/")[:-1]):
                         result.references.append(Reference(source.relative_to(root).as_posix(), line, target,
                                                            reference_type, tuple(property_uses.get(line, ())),
-                                                           animation_types.get(line)))
+                                                           animation_types.get(line), declaration_ends.get(line)))
             if uid is not None:
                 pairs.append((source, line, path, uid))
             if check_reference(root, path, report, nested_projects=nested_projects, directory_cache=directory_cache):
