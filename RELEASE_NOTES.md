@@ -1,3 +1,3 @@
-# Fixture Doctor v0.113.0
+# Fixture Doctor v0.114.0
 
-- Validate scene dependency output against a saved schema.
+- Add portable scene graph fixture with multiple affected scenes.

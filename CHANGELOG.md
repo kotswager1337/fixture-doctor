@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.114.0
+
+- Add portable scene graph fixture with multiple affected scenes.
+
 ## 0.113.0
 
 - Validate scene dependency output against a saved schema.

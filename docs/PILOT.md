@@ -120,3 +120,7 @@ outside the game folder when they are not intended to ship with the game.
 verify-fix returns 1 for a newly introduced problem, 2 for an incomplete run
 and 0 when no new problems were added. Inspect after_exit_code and remaining
 to see whether previously existing findings are still present.
+
+Run fixture-doctor dependents ./examples/dependency_demo missing.svg --format json.
+The three affected sources include base.tscn directly and both a.tscn and b.tscn
+through the base scene. The sample intentionally omits the target asset.
