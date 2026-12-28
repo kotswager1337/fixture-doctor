@@ -1,3 +1,3 @@
-# Fixture Doctor v0.118.0
+# Fixture Doctor v0.119.0
 
-- Compare graphs against two saved reports.
+- Export graph edges in a stable tabular format.

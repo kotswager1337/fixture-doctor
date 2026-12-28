@@ -1,3 +1,4 @@
+import csv
 import json
 import os
 import sys
@@ -167,7 +168,7 @@ def add_command(commands):
     parser.add_argument("--alternatives", action="store_true", help="Include multiple shortest paths (requires --limit)")
     parser.add_argument("--cycles", action="store_true", help="Report cycle-closing edges in JSON")
     parser.add_argument("--limit", type=int, help="Maximum number of chains to display")
-    parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--format", choices=("text", "json", "tsv"), default="text")
 
 
 def run_cli(args, scan):
@@ -204,6 +205,16 @@ def run_cli(args, scan):
         if args.cycles:
             report["cycle_edges"] = [describe_edge(edge) for edge in cycle_edges(result.references, target)]
         print(json.dumps(report, ensure_ascii=True, indent=2))
+    elif args.format == "tsv":
+        writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
+        writer.writerow(("dependent", "source", "line", "target", "origin"))
+        for chain in chains:
+            for edge in chain:
+                cells = [chain[0].source, edge.source, str(edge.line), edge.target, describe_edge(edge)["origin"]]
+                writer.writerow(["'" + cell if cell.startswith(("=", "+", "-", "@", "\t", "\r")) else cell
+                                 for cell in cells])
+        if truncated:
+            print("Additional chains were omitted by --limit.", file=sys.stderr)
     else:
         for chain in chains:
             print(" -> ".join([f"{edge.source}:{edge.line}" for edge in chain] + [target]))
