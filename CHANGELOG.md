@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.108.0
+
+- Parse multiline external resource declarations at their opening line.
+
 ## 0.107.0
 
 - Identify unresolved script loads by context.

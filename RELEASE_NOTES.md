@@ -1,3 +1,3 @@
-# Fixture Doctor v0.107.0
+# Fixture Doctor v0.108.0
 
-- Identify unresolved script loads by context.
+- Parse multiline external resource declarations at their opening line.
