@@ -22,3 +22,5 @@ include examples/agent_repair_demo.py
 include examples/check_installed.py
 
 include examples/full_release_demo.py
+
+include examples/import_evidence.py

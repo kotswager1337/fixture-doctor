@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.104.0
+
+- Add a real Godot import acceptance demo.
+
 ## 0.103.0
 
 - Allow opt-in expected import sidecars in project policy.
