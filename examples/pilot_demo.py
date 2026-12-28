@@ -49,10 +49,14 @@ def run_export(cli, directory, godot):
         bundle = directory / f"bundle-{preset}"
         exported = inspect_command([cli, "build-export", str(project), "--godot", godot, "--preset", preset,
                                     "--mode", "debug", "--entry", "game.exe", "--output", str(bundle), "--trusted"], 0)
-        assert json.loads(exported)["status"] == "PASS"
+        build = json.loads(exported)
+        assert build["status"] == "PASS"
+        (directory / f"export-{preset}.json").write_text(exported, encoding="utf-8")
         probe = inspect_command([cli, "test-desktop", str(bundle / "game.exe"), "--trusted",
                                  "--argument=--headless", "--ready", "FIXTURE_DOCTOR_READY"], expected)
-        assert json.loads(probe)["reason"] == ("ready" if expected == 0 else "crash")
+        launched = json.loads(probe)
+        assert launched["reason"] == ("ready" if expected == 0 else "crash")
+        assert ("ready" in launched["completed_steps"]) == (expected == 0)
         (directory / f"startup-{preset}.json").write_text(probe, encoding="utf-8")
 
 
