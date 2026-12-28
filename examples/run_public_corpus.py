@@ -54,12 +54,18 @@ def main():
         ).strip()
         if commit != case["commit"]:
             parser.error(f"{checkout}: expected {case['commit']}, got {commit}")
+        change = subprocess.check_output(
+            ["git", "-C", str(checkout), "status", "--porcelain", "--untracked-files=all", "--", case["project"]],
+            text=True,
+        ).strip()
+        if change:
+            parser.error(f"{checkout}: keep {case['project']} at the pinned checkout state.")
         project = checkout / case["project"]
         summary = scan(args.cli, project)
         observed[case["id"]] = summary
         if not args.observe and summary != case["expected"]:
             mismatches.append(case["id"])
-        if args.mutations:
+        if args.mutations and "missing_resource" in case:
             mutation = case["missing_resource"]
             summary = scan_missing(args.cli, project, mutation["path"])
             key = case["id"] + "-missing-resource"
