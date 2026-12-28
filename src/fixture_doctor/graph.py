@@ -39,6 +39,8 @@ def describe_edge(edge):
         origin = "animation_resource" if edge.resource_class == "Animation" else "animation_library"
     data = asdict(edge)
     data["properties"] = list(data["properties"])
+    if edge.reference_type.startswith("localization.remap."):
+        data["locale"] = edge.reference_type.removeprefix("localization.remap.")
     return {**data, "origin": origin}
 
 
