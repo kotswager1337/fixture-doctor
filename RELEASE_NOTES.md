@@ -1,3 +1,3 @@
-# Fixture Doctor v0.120.0
+# Fixture Doctor v0.121.0
 
-- Group dependency sources by project-relative directory.
+- Show unreachable sources among selected project scenes.
