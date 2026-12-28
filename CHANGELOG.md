@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.120.0
+
+- Group dependency sources by project-relative directory.
+
 ## 0.119.0
 
 - Export graph edges in a stable tabular format.

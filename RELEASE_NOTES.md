@@ -1,3 +1,3 @@
-# Fixture Doctor v0.119.0
+# Fixture Doctor v0.120.0
 
-- Export graph edges in a stable tabular format.
+- Group dependency sources by project-relative directory.

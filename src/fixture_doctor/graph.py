@@ -165,6 +165,7 @@ def add_command(commands):
     parser.add_argument("project", type=Path)
     parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
     parser.add_argument("--cache", type=Path, help="Reuse unchanged parsed declarations while rebuilding dependencies")
+    parser.add_argument("--group-directories", action="store_true", help="Group displayed dependent sources by directory in JSON")
     parser.add_argument("--alternatives", action="store_true", help="Include multiple shortest paths (requires --limit)")
     parser.add_argument("--cycles", action="store_true", help="Report cycle-closing edges in JSON")
     parser.add_argument("--limit", type=int, help="Maximum number of chains to display")
@@ -174,6 +175,8 @@ def add_command(commands):
 def run_cli(args, scan):
     try:
         target = resource_name(args.resource)
+        if args.group_directories and args.format != "json":
+            raise ValueError("--group-directories requires JSON output.")
         if args.alternatives and (args.limit is None or args.format != "json"):
             raise ValueError("--alternatives requires JSON output and --limit.")
         if args.cycles and args.format != "json":
@@ -202,6 +205,12 @@ def run_cli(args, scan):
                                   if args.alternatives else "Static references only. One shortest chain per dependent.")}
         if args.limit is not None:
             report["truncated"] = truncated
+        if args.group_directories:
+            directories = defaultdict(set)
+            for chain in chains:
+                source = PurePosixPath(chain[0].source)
+                directories[source.parent.as_posix()].add(source.as_posix())
+            report["source_directories"] = {name: sorted(sources) for name, sources in sorted(directories.items())}
         if args.cycles:
             report["cycle_edges"] = [describe_edge(edge) for edge in cycle_edges(result.references, target)]
         print(json.dumps(report, ensure_ascii=True, indent=2))
