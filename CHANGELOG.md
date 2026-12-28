@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.115.0
+
+- Support output caps for dependency chains with truncation evidence.
+
 ## 0.114.0
 
 - Add portable scene graph fixture with multiple affected scenes.

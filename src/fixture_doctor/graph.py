@@ -3,6 +3,7 @@ import os
 import sys
 from collections import defaultdict, deque
 from dataclasses import asdict, dataclass
+from itertools import islice
 from pathlib import Path, PurePosixPath
 
 from .cache import Cache
@@ -81,12 +82,15 @@ def add_command(commands):
     parser.add_argument("project", type=Path)
     parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
     parser.add_argument("--cache", type=Path, help="Reuse unchanged parsed declarations while rebuilding dependencies")
+    parser.add_argument("--limit", type=int, help="Maximum number of chains to display")
     parser.add_argument("--format", choices=("text", "json"), default="text")
 
 
 def run_cli(args, scan):
     try:
         target = resource_name(args.resource)
+        if args.limit is not None and args.limit < 1:
+            raise ValueError("--limit must be positive.")
         root = Path(os.path.abspath(args.project))
         cache = Cache(args.cache, root, ["dependents"]) if args.cache else None
         result = scan(root, parse_cache=cache)
@@ -95,17 +99,25 @@ def run_cli(args, scan):
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 2
-    chains = list(dependency_chains(result.references, target))
+    eligible = dependency_chains(result.references, target)
+    chains = list(eligible if args.limit is None else islice(eligible, args.limit + 1))
+    truncated = args.limit is not None and len(chains) > args.limit
+    if truncated:
+        chains.pop()
     complete = result.exit_code != 2
     if args.format == "json":
         report = {"schema_version": 1, "target": target, "complete": complete,
                   "chains": [[describe_edge(edge) for edge in chain] for chain in chains],
                   "limitations": "Static references only. One shortest chain per dependent."}
+        if args.limit is not None:
+            report["truncated"] = truncated
         print(json.dumps(report, ensure_ascii=True, indent=2))
     else:
         for chain in chains:
             print(" -> ".join([f"{edge.source}:{edge.line}" for edge in chain] + [target]))
         print(f"{len(chains)} dependent file(s). Static references only. One shortest chain per dependent.")
+        if truncated:
+            print("Additional chains were omitted by --limit.")
         if not complete:
             for finding in result.findings:
                 if finding.severity == "error":

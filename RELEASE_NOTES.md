@@ -1,3 +1,3 @@
-# Fixture Doctor v0.114.0
+# Fixture Doctor v0.115.0
 
-- Add portable scene graph fixture with multiple affected scenes.
+- Support output caps for dependency chains with truncation evidence.
