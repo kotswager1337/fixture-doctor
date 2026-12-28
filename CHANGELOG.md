@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.116.0
+
+- Expose cycles in dependency traversal.
+
 ## 0.115.0
 
 - Support output caps for dependency chains with truncation evidence.

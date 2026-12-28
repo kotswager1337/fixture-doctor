@@ -1,3 +1,3 @@
-# Fixture Doctor v0.115.0
+# Fixture Doctor v0.116.0
 
-- Support output caps for dependency chains with truncation evidence.
+- Expose cycles in dependency traversal.
