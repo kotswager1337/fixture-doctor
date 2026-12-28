@@ -1,3 +1,3 @@
-# Fixture Doctor v0.101.0
+# Fixture Doctor v0.102.0
 
-- Compare import metadata across two saved reports.
+- Summarize import errors by importer and source directory.

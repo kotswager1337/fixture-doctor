@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.102.0
+
+- Summarize import errors by importer and source directory.
+
 ## 0.101.0
 
 - Compare import metadata across two saved reports.
