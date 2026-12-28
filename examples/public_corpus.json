@@ -139,5 +139,22 @@
         ]
       }
     }
+  },
+  {
+    "id": "control-gallery",
+    "checkout": "compact",
+    "project": "gui/control_gallery",
+    "repository": "https://github.com/godotengine/godot-demo-projects",
+    "commit": "64e8cd6dd1495acf1dfa1461d632b9b18abeab0e",
+    "expected": {
+      "exit_code": 0,
+      "counts": {
+        "files_scanned": 3,
+        "references_checked": 5,
+        "problems": 0,
+        "out_of_scope": 0
+      },
+      "findings": []
+    }
   }
 ]

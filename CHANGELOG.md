@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.93.0
+
+- Extend the local public compatibility trial to Control Gallery and reject modified corpus sources.
+
 ## 0.92.0
 
 - Retain build and startup evidence for a runnable Windows export and a packaging-only failure.

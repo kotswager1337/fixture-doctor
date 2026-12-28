@@ -9,7 +9,7 @@ git -C corpus/compact remote add origin https://github.com/godotengine/godot-dem
 git -C corpus/compact config remote.origin.promisor true
 git -C corpus/compact config remote.origin.partialclonefilter blob:none
 git -C corpus/compact fetch --filter=blob:none --depth=1 origin 64e8cd6dd1495acf1dfa1461d632b9b18abeab0e
-git -C corpus/compact sparse-checkout set 2d/platformer 3d/kinematic_character 2d/physics_platformer
+git -C corpus/compact sparse-checkout set 2d/platformer 3d/kinematic_character 2d/physics_platformer gui/control_gallery
 git -C corpus/compact -c filter.lfs.smudge= -c filter.lfs.required=false checkout --detach FETCH_HEAD
 python examples/run_public_corpus.py corpus
 ```
@@ -37,3 +37,11 @@ The runner copies each project to a temporary directory, removes the selected re
 | 2D physics platformer | player/bullet.png | 4 |
 
 Each unmodified project must exit 0. Each mutation must exit 1. These controlled failures exercise actual project references at the pinned commit. The baseline projects pass and the deletions are created for this test.
+
+## Local compatibility trial
+
+Control Gallery at the same pinned upstream revision adds a UI project with
+three scanned source files and five references. The working tree must match
+the pinned revision for each selected project. Run the corpus command after
+adding gui/control_gallery to the sparse checkout. This trial uses public
+source code locally. It represents no participation by the upstream owner.
