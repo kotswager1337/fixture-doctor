@@ -543,7 +543,7 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
 
             if not valid:
                 if is_script:
-                    report("DYNAMIC_REFERENCE", "Supply a single quoted path to analyze this call statically.", "scope")
+                    report("DYNAMIC_REFERENCE", f"{reference_type}: supply one supported quoted path for static analysis.", "scope")
                 else:
                     report("PARSE_ERROR", "Unchecked declaration. Supply a supported quoted Godot resource path.", "error")
                 continue

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.107.0
+
+- Identify unresolved script loads by context.
+
 ## 0.106.0
 
 - Report deterministic alternatives for ambiguous path casing.
