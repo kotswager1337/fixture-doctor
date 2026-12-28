@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.105.0
+
+- Locate all sources with a given finding identity.
+
 ## 0.104.0
 
 - Add a real Godot import acceptance demo.
