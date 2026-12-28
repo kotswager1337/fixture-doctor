@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.121.0
+
+- Show unreachable sources among selected project scenes.
+
 ## 0.120.0
 
 - Group dependency sources by project-relative directory.

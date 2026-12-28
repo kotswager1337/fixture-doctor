@@ -165,6 +165,7 @@ def add_command(commands):
     parser.add_argument("project", type=Path)
     parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
     parser.add_argument("--cache", type=Path, help="Reuse unchanged parsed declarations while rebuilding dependencies")
+    parser.add_argument("--scene", action="append", default=[], help="Check if an explicitly named scene can reach the target")
     parser.add_argument("--group-directories", action="store_true", help="Group displayed dependent sources by directory in JSON")
     parser.add_argument("--alternatives", action="store_true", help="Include multiple shortest paths (requires --limit)")
     parser.add_argument("--cycles", action="store_true", help="Report cycle-closing edges in JSON")
@@ -175,6 +176,9 @@ def add_command(commands):
 def run_cli(args, scan):
     try:
         target = resource_name(args.resource)
+        scenes = sorted({resource_name(path) for path in args.scene})
+        if any(not path.lower().endswith(".tscn") for path in scenes) or (scenes and args.format != "json"):
+            raise ValueError("--scene requires project-relative .tscn paths and JSON output.")
         if args.group_directories and args.format != "json":
             raise ValueError("--group-directories requires JSON output.")
         if args.alternatives and (args.limit is None or args.format != "json"):
@@ -205,6 +209,13 @@ def run_cli(args, scan):
                                   if args.alternatives else "Static references only. One shortest chain per dependent.")}
         if args.limit is not None:
             report["truncated"] = truncated
+        if scenes:
+            reachable = {chain[0].source for chain in dependency_chains(result.references, target)}
+            report["requested_scenes"] = {
+                scene: ("reachable" if scene in reachable or scene == target else
+                        "incomplete" if not complete else "no_static_path")
+                for scene in scenes
+            }
         if args.group_directories:
             directories = defaultdict(set)
             for chain in chains:
