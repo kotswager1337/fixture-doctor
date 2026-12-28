@@ -77,11 +77,33 @@ def dependency_chains(references, target):
         yield chain
 
 
+def cycle_edges(references, target):
+    incoming = defaultdict(list)
+    for edge in sorted(references, key=lambda item: (item.source, item.line, item.target)):
+        incoming[edge.target].append(edge)
+    active = {target}
+    finished = set()
+    stack = [(target, iter(incoming[target]))]
+    while stack:
+        node, edges = stack[-1]
+        edge = next(edges, None)
+        if edge is None:
+            active.remove(node)
+            finished.add(node)
+            stack.pop()
+        elif edge.source in active:
+            yield edge
+        elif edge.source not in finished:
+            active.add(edge.source)
+            stack.append((edge.source, iter(incoming[edge.source])))
+
+
 def add_command(commands):
     parser = commands.add_parser("dependents", help="Find direct and transitive static resource dependents")
     parser.add_argument("project", type=Path)
     parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
     parser.add_argument("--cache", type=Path, help="Reuse unchanged parsed declarations while rebuilding dependencies")
+    parser.add_argument("--cycles", action="store_true", help="Report cycle-closing edges in JSON")
     parser.add_argument("--limit", type=int, help="Maximum number of chains to display")
     parser.add_argument("--format", choices=("text", "json"), default="text")
 
@@ -89,6 +111,8 @@ def add_command(commands):
 def run_cli(args, scan):
     try:
         target = resource_name(args.resource)
+        if args.cycles and args.format != "json":
+            raise ValueError("--cycles requires JSON output.")
         if args.limit is not None and args.limit < 1:
             raise ValueError("--limit must be positive.")
         root = Path(os.path.abspath(args.project))
@@ -111,6 +135,8 @@ def run_cli(args, scan):
                   "limitations": "Static references only. One shortest chain per dependent."}
         if args.limit is not None:
             report["truncated"] = truncated
+        if args.cycles:
+            report["cycle_edges"] = [describe_edge(edge) for edge in cycle_edges(result.references, target)]
         print(json.dumps(report, ensure_ascii=True, indent=2))
     else:
         for chain in chains:
