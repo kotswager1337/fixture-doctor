@@ -1,4 +1,4 @@
-# Fixture Doctor v0.93.0
+# Fixture Doctor v0.94.0
 
-- Extend the local public compatibility trial to Control Gallery and reject modified corpus sources.
+- Stabilize the PR-to-export workflow with a reproducible single-project acceptance demo.
 - Includes the verified import traversal correction from the revised v0.68.0.
