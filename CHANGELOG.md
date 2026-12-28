@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.103.0
+
+- Allow opt-in expected import sidecars in project policy.
+
 ## 0.102.0
 
 - Summarize import errors by importer and source directory.

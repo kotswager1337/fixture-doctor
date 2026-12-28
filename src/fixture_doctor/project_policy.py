@@ -14,23 +14,29 @@ def load(path):
     if set(data) != {"project"} or not isinstance(data["project"], dict):
         raise ValueError("Expected a [project] policy table.")
     policy = data["project"]
-    if not policy or set(policy) - {"require_main_scene", "required_resources"}:
-        raise ValueError("Expected require_main_scene or required_resources.")
+    if not policy or set(policy) - {"require_main_scene", "required_resources", "required_import_sidecars"}:
+        raise ValueError("Expected a main scene, resource or import sidecar requirement.")
     require_main = policy.get("require_main_scene", False)
     paths = policy.get("required_resources", [])
+    sidecars = policy.get("required_import_sidecars", [])
+    if not isinstance(sidecars, list) or not all(isinstance(item, str) and item.endswith(".import") for item in sidecars):
+        raise ValueError("required_import_sidecars must contain res:// paths ending in .import.")
+    if any(not item.startswith("res://") for item in sidecars):
+        raise ValueError("required_import_sidecars must contain res:// paths.")
     if type(require_main) is not bool or not isinstance(paths, list):
         raise ValueError("require_main_scene must be boolean and required_resources must be a list.")
     if any(not isinstance(path, str) or not path.startswith("res://") for path in paths):
         raise ValueError("Each required resource must be a res:// path.")
-    return require_main, sorted({resource_name(path) for path in paths})
+    return require_main, sorted({resource_name(path) for path in paths}), sorted({resource_name(path) for path in sidecars})
 
 
 def inspect(root, policy):
-    require_main, names = policy
+    require_main, names, sidecars = policy
     project = root / "project.godot"
     if not project.is_file():
         raise ValueError("Expected a project.godot file.")
     references = [("required_resources", "res://" + name) for name in names]
+    references.extend(("required_import_sidecars", "res://" + name) for name in sidecars)
     findings = []
     if require_main:
         candidates = [reference for _, reference, valid, kind, _ in
