@@ -13,7 +13,7 @@ from .scan import EXCLUDED, redirected
 FIELD = re.compile(r'^([a-z_]+)\s*=\s*("(?:\\.|[^"\\])*")\s*$')
 
 
-def import_files(root, on_error):
+def import_files(root, on_error, on_redirect):
     def walk_error(error):
         directory = Path(error.filename) if error.filename else root
         on_error(directory, error)
@@ -28,6 +28,8 @@ def import_files(root, on_error):
             try:
                 if not redirected(path.lstat()):
                     safe_children.append(name)
+                else:
+                    on_redirect(path)
             except OSError as error:
                 on_error(path, error)
         children[:] = safe_children
@@ -40,7 +42,9 @@ def import_files(root, on_error):
             except OSError as error:
                 on_error(path, error)
                 continue
-            if not redirected(info) and stat.S_ISREG(info.st_mode):
+            if redirected(info):
+                on_redirect(path)
+            elif stat.S_ISREG(info.st_mode):
                 yield path
 
 
@@ -67,8 +71,9 @@ def inspect(root):
         findings.append({"code": "IMPORT_METADATA_UNREADABLE", "source": path.relative_to(root).as_posix(),
                          "line": 0, "detail": str(error)})
 
+    skipped = []
     checked = 0
-    for sidecar in import_files(root, traversal_error):
+    for sidecar in import_files(root, traversal_error, lambda path: skipped.append(path.relative_to(root).as_posix())):
         checked += 1
         source = sidecar.relative_to(root).as_posix()
         try:
@@ -88,7 +93,7 @@ def inspect(root):
         if not (root / relative).is_file():
             findings.append({"code": "IMPORT_SOURCE_MISSING", "source": source, "line": line, "reference": declared})
     code = max((2 if item["code"] == "IMPORT_METADATA_UNREADABLE" else 1 for item in findings), default=0)
-    return {"schema_version": 1, "checked_sidecars": checked, "findings": findings, "exit_code": code}
+    return {"schema_version": 1, "checked_sidecars": checked, "skipped_redirections": sorted(skipped), "findings": findings, "exit_code": code}
 
 
 def add_command(commands):

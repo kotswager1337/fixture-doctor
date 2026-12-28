@@ -1,3 +1,3 @@
-# Fixture Doctor v0.96.0
+# Fixture Doctor v0.97.0
 
-- Report duplicate import metadata keys with line numbers.
+- Distinguish redirected import paths from checked files.

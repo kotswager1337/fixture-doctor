@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.97.0
+
+- Distinguish redirected import paths from checked files.
+
 ## 0.96.0
 
 - Report duplicate import metadata keys with line numbers.
