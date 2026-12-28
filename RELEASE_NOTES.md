@@ -1,3 +1,3 @@
-# Fixture Doctor v0.97.0
+# Fixture Doctor v0.98.0
 
-- Distinguish redirected import paths from checked files.
+- Report source casing mismatches in import sidecars.

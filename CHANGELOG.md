@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.98.0
+
+- Report source casing mismatches in import sidecars.
+
 ## 0.97.0
 
 - Distinguish redirected import paths from checked files.

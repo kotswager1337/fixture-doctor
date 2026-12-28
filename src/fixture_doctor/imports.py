@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .graph import resource_name
-from .scan import EXCLUDED, redirected
+from .scan import EXCLUDED, check_reference, redirected
 
 
 FIELD = re.compile(r'^([a-z_]+)\s*=\s*("(?:\\.|[^"\\])*")\s*$')
@@ -90,8 +90,14 @@ def inspect(root):
             continue
         if relative != source.removesuffix(".import"):
             findings.append({"code": "IMPORT_SOURCE_MISMATCH", "source": source, "line": line, "reference": declared})
-        if not (root / relative).is_file():
-            findings.append({"code": "IMPORT_SOURCE_MISSING", "source": source, "line": line, "reference": declared})
+        def record(code, detail, severity="problem", found=None):
+            names = {"MISSING_RESOURCE": "IMPORT_SOURCE_MISSING", "CASE_MISMATCH": "IMPORT_SOURCE_CASE_MISMATCH"}
+            item = {"code": names.get(code, code), "source": source, "line": line, "reference": declared}
+            if found:
+                item["found"] = found
+            findings.append(item)
+
+        check_reference(root, declared, record)
     code = max((2 if item["code"] == "IMPORT_METADATA_UNREADABLE" else 1 for item in findings), default=0)
     return {"schema_version": 1, "checked_sidecars": checked, "skipped_redirections": sorted(skipped), "findings": findings, "exit_code": code}
 
