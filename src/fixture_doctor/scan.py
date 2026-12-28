@@ -209,12 +209,33 @@ def parse_localization_mapping(mapping):
             offset += 1
 
 
+def resource_headers(lines):
+    pending = []
+    first = 0
+    for number, line in enumerate(lines, 1):
+        parts = tokens(line.strip())
+        if pending and parts[:1] == ["["]:
+            yield first, " ".join(pending)
+            pending = []
+        if not pending and not RESOURCE_HEADER.match(line.strip()):
+            continue
+        if not pending:
+            first = number
+        pending.extend(parts)
+        if pending and pending[-1] == "]":
+            yield first, " ".join(pending)
+            pending = []
+    if pending:
+        yield first, " ".join(pending)
+
+
 def declarations(lines, settings, *, scene=False):
     if settings:
         yield from localization_declarations(lines)
     instances = scene_instances(lines) if scene else {}
     section = None
-    for number, line in enumerate(lines, 1):
+    source_lines = enumerate(lines, 1) if settings else resource_headers(lines)
+    for number, line in source_lines:
         line = line.strip()
         if settings:
             if line.startswith("["):
