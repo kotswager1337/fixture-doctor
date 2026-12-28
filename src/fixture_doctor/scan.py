@@ -662,6 +662,7 @@ def scan(root, *, nested_projects=(), use_cache=True, parse_cache=None):
         result.uid_checks.append({
             "source": source.relative_to(root).as_posix(), "line": line, "path": raw,
             "uid": uid, "status": status, "sidecar_uid": declared_uid, "uid_paths": mapped_paths,
+            "ambiguous": len(mapped_paths) > 1,
         })
     result.findings.sort(key=lambda item: (item.source, item.line, item.code))
     return result

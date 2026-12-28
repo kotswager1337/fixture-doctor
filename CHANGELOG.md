@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.111.0
+
+- Report ambiguous UID sidecars with candidate paths.
+
 ## 0.110.0
 
 - Explain why resource declarations are outside scan scope.
