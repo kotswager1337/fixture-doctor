@@ -76,3 +76,9 @@ renames a texture, reads the check JSON, previews a source patch, checks the
 patch in a disposable copy and explicitly approves it in the demo project.
 A coding agent can reproduce these steps through the same CLI. Inspect
 verified.resolved and after.findings for the outcome.
+
+The export demo now retains export-Desktop.json and export-Broken.json as
+well as the startup reports. Godot can run the source copy because runtime.json
+is present. The Broken preset excludes it from the exported game. Compare the
+build reports with the startup reports to distinguish successful packaging
+from a game that can actually read its runtime data.

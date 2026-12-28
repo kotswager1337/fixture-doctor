@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.92.0
+
+- Retain build and startup evidence for a runnable Windows export and a packaging-only failure.
+
 ## 0.91.0
 
 - Document first PR onboarding and exercise the rejected and repaired revisions in a fresh repository.
