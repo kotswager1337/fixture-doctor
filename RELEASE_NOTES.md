@@ -1,3 +1,3 @@
-# Fixture Doctor v0.98.0
+# Fixture Doctor v0.99.0
 
-- Report source casing mismatches in import sidecars.
+- Validate declared importer and required source metadata.
