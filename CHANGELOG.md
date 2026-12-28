@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.96.0
+
+- Report duplicate import metadata keys with line numbers.
+
 ## 0.95.0
 
 - Preserve import diagnostics when a directory cannot be traversed or a sidecar disappears.
