@@ -1,3 +1,3 @@
-# Fixture Doctor v0.111.0
+# Fixture Doctor v0.112.0
 
-- Report ambiguous UID sidecars with candidate paths.
+- Trace source declarations for localized variants.

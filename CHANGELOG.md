@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.112.0
+
+- Trace source declarations for localized variants.
+
 ## 0.111.0
 
 - Report ambiguous UID sidecars with candidate paths.
