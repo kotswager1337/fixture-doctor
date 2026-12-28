@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.110.0
+
+- Explain why resource declarations are outside scan scope.
+
 ## 0.109.0
 
 - Record line ranges for multiline resource declarations in dependency graphs.
