@@ -1,3 +1,3 @@
-# Fixture Doctor v0.108.0
+# Fixture Doctor v0.109.0
 
-- Parse multiline external resource declarations at their opening line.
+- Record line ranges for multiline resource declarations in dependency graphs.
