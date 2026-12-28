@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.100.0
+
+- Explain generated import cache exclusions in machine-readable output.
+
 ## 0.99.0
 
 - Validate declared importer and required source metadata.

@@ -1,3 +1,3 @@
-# Fixture Doctor v0.99.0
+# Fixture Doctor v0.100.0
 
-- Validate declared importer and required source metadata.
+- Explain generated import cache exclusions in machine-readable output.
