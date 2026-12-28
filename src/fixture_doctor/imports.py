@@ -4,6 +4,7 @@ import os
 import re
 import stat
 import sys
+from collections import Counter
 from pathlib import Path
 
 from .graph import resource_name
@@ -73,12 +74,14 @@ def inspect(root):
 
     skipped = []
     checked = 0
+    by_importer = Counter()
     for sidecar in import_files(root, traversal_error, lambda path: skipped.append(path.relative_to(root).as_posix())):
         checked += 1
         source = sidecar.relative_to(root).as_posix()
         try:
             values = fields(sidecar)
             importer, _ = values.get(("remap", "importer"), (None, 0))
+            by_importer[importer or "(unspecified)"] += 1
             if importer is not None and not importer.strip():
                 raise ValueError("The declared importer name is empty.")
             declared, line = values.get(("deps", "source_file"), (None, 0))
@@ -100,9 +103,11 @@ def inspect(root):
             findings.append(item)
 
         check_reference(root, declared, record)
+    by_directory = Counter(Path(item["source"]).parent.as_posix() for item in findings)
     code = max((2 if item["code"] == "IMPORT_METADATA_UNREADABLE" else 1 for item in findings), default=0)
     return {"schema_version": 1, "scope": {"generated_cache": "excluded", "runs_importer": False},
-            "checked_sidecars": checked, "skipped_redirections": sorted(skipped), "findings": findings, "exit_code": code}
+            "checked_sidecars": checked, "sidecars_by_importer": dict(sorted(by_importer.items())),
+            "findings_by_directory": dict(sorted(by_directory.items())), "skipped_redirections": sorted(skipped), "findings": findings, "exit_code": code}
 
 
 def compare(before, after):
