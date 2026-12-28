@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.118.0
+
+- Compare graphs against two saved reports.
+
 ## 0.117.0
 
 - Report multiple shortest paths when requested.

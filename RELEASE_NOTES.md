@@ -1,3 +1,3 @@
-# Fixture Doctor v0.117.0
+# Fixture Doctor v0.118.0
 
-- Report multiple shortest paths when requested.
+- Compare graphs against two saved reports.

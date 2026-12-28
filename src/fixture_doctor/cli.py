@@ -135,6 +135,8 @@ def main(argv=None):
         return projects.run_cli(args)
     if args.command == "baseline":
         return baseline.run_cli(args, scan)
+    if args.command == "compare-dependencies":
+        return graph.compare_cli(args)
     if args.command == "dependents":
         return graph.run_cli(args, scan)
     if args.command == "build-export":
