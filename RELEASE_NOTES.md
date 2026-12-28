@@ -1,3 +1,3 @@
-# Fixture Doctor v0.100.0
+# Fixture Doctor v0.101.0
 
-- Explain generated import cache exclusions in machine-readable output.
+- Compare import metadata across two saved reports.
