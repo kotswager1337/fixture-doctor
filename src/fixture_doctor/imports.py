@@ -105,7 +105,32 @@ def inspect(root):
             "checked_sidecars": checked, "skipped_redirections": sorted(skipped), "findings": findings, "exit_code": code}
 
 
+def compare(before, after):
+    def identities(report):
+        if not isinstance(report, dict) or report.get("schema_version") != 1 or not isinstance(report.get("findings"), list):
+            raise ValueError("Expected a schema 1 import report.")
+        return {(item["source"], item["code"], item.get("reference", "")) for item in report["findings"]}
+
+    old, new = identities(before), identities(after)
+    complete = before.get("exit_code") in (0, 1) and after.get("exit_code") in (0, 1)
+    return {"schema_version": 1, "complete": complete, "observed_new": sorted(new - old),
+            "resolved": sorted(old - new) if complete else [], "exit_code": 0 if complete else 2}
+
+
+def compare_cli(args):
+    try:
+        report = compare(*(json.loads(path.read_text(encoding="utf-8-sig")) for path in (args.before, args.after)))
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        print(f"IMPORT_COMPARE_ERROR  {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, ensure_ascii=True, indent=2))
+    return report["exit_code"]
+
+
 def add_command(commands):
+    comparison = commands.add_parser("compare-imports", help="Compare two saved import reports")
+    comparison.add_argument("before", type=Path)
+    comparison.add_argument("after", type=Path)
     parser = commands.add_parser("inspect-imports", help="Check project source-file references in Godot import metadata")
     parser.add_argument("project", type=Path)
 

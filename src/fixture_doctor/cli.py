@@ -161,6 +161,8 @@ def main(argv=None):
         return history.run_cli(args)
     if args.command == "check-policy":
         return project_policy.run_cli(args)
+    if args.command == "compare-imports":
+        return imports.compare_cli(args)
     if args.command == "inspect-imports":
         return imports.run_cli(args)
     if args.command == "init-ci":

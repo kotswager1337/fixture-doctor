@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.101.0
+
+- Compare import metadata across two saved reports.
+
 ## 0.100.0
 
 - Explain generated import cache exclusions in machine-readable output.
