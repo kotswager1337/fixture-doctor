@@ -77,6 +77,38 @@ def dependency_chains(references, target):
         yield chain
 
 
+def shortest_alternatives(references, target):
+    incoming = defaultdict(list)
+    for edge in sorted(references, key=lambda item: (item.source, item.line, item.target, item.reference_type)):
+        incoming[edge.target].append(edge)
+    distance = {target: 0}
+    next_edges = defaultdict(list)
+    todo = deque([target])
+    while todo:
+        current = todo.popleft()
+        step = distance[current] + 1
+        for edge in incoming[current]:
+            if edge.source not in distance:
+                distance[edge.source] = step
+                todo.append(edge.source)
+            if distance[edge.source] == step:
+                next_edges[edge.source].append(edge)
+    for source in sorted(next_edges):
+        path = []
+        stack = [iter(next_edges[source])]
+        while stack:
+            edge = next(stack[-1], None)
+            if edge is None:
+                stack.pop()
+                if path:
+                    path.pop()
+            elif edge.target == target:
+                yield [*path, edge]
+            else:
+                path.append(edge)
+                stack.append(iter(next_edges[edge.target]))
+
+
 def cycle_edges(references, target):
     incoming = defaultdict(list)
     for edge in sorted(references, key=lambda item: (item.source, item.line, item.target)):
@@ -103,6 +135,7 @@ def add_command(commands):
     parser.add_argument("project", type=Path)
     parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
     parser.add_argument("--cache", type=Path, help="Reuse unchanged parsed declarations while rebuilding dependencies")
+    parser.add_argument("--alternatives", action="store_true", help="Include multiple shortest paths (requires --limit)")
     parser.add_argument("--cycles", action="store_true", help="Report cycle-closing edges in JSON")
     parser.add_argument("--limit", type=int, help="Maximum number of chains to display")
     parser.add_argument("--format", choices=("text", "json"), default="text")
@@ -111,6 +144,8 @@ def add_command(commands):
 def run_cli(args, scan):
     try:
         target = resource_name(args.resource)
+        if args.alternatives and (args.limit is None or args.format != "json"):
+            raise ValueError("--alternatives requires JSON output and --limit.")
         if args.cycles and args.format != "json":
             raise ValueError("--cycles requires JSON output.")
         if args.limit is not None and args.limit < 1:
@@ -123,7 +158,8 @@ def run_cli(args, scan):
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 2
-    eligible = dependency_chains(result.references, target)
+    find = shortest_alternatives if args.alternatives else dependency_chains
+    eligible = find(result.references, target)
     chains = list(eligible if args.limit is None else islice(eligible, args.limit + 1))
     truncated = args.limit is not None and len(chains) > args.limit
     if truncated:
@@ -132,7 +168,8 @@ def run_cli(args, scan):
     if args.format == "json":
         report = {"schema_version": 1, "target": target, "complete": complete,
                   "chains": [[describe_edge(edge) for edge in chain] for chain in chains],
-                  "limitations": "Static references only. One shortest chain per dependent."}
+                  "limitations": ("Static references only. Shortest paths within the requested cap."
+                                  if args.alternatives else "Static references only. One shortest chain per dependent.")}
         if args.limit is not None:
             report["truncated"] = truncated
         if args.cycles:
