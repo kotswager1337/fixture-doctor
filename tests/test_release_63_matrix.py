@@ -18,6 +18,7 @@ class EngineMatrixTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("engine_matrix", module_path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
+        module.platform.uname()
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / "godot"
             binary.write_bytes(b"selected executable")

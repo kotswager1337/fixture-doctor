@@ -1,3 +1,3 @@
-# Fixture Doctor v0.103.0
+# Fixture Doctor v0.104.0
 
-- Allow opt-in expected import sidecars in project policy.
+- Add a real Godot import acceptance demo.
