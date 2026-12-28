@@ -65,6 +65,8 @@ def explain_finding(report, finding_id, line):
     if not matches:
         raise ValueError("Finding not found in the selected report.")
     return {"tool_version": report.get("tool_version"), "matches": matches, "scope": report.get("scope"),
+            "scope_explanations": sorted({item["finding"].get("hint", "") for item in matches
+                                          if item["finding"].get("severity") == "scope"}),
             "commits": {key: report[key] for key in ("base_commit", "head_commit") if key in report},
             "locations": sorted({(item["finding"]["source"], item["finding"]["line"]) for item in matches}),
             "reproduce_command": "check" if groups == ("findings",) else "review-pr"}
