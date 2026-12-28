@@ -1,3 +1,3 @@
-# Fixture Doctor v0.102.0
+# Fixture Doctor v0.103.0
 
-- Summarize import errors by importer and source directory.
+- Allow opt-in expected import sidecars in project policy.
