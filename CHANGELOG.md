@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.106.0
+
+- Report deterministic alternatives for ambiguous path casing.
+
 ## 0.105.0
 
 - Locate all sources with a given finding identity.

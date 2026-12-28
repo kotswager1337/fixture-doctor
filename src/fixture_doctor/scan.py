@@ -416,7 +416,7 @@ def check_reference(root, raw, report, *, nested_projects=(), directory_cache=No
                     directory_cache[key] = by_name
                 matches = sorted(directory_cache[key].get(folded, ()))
             if len(matches) > 1:
-                names = ", ".join(entry.relative_to(root).as_posix() for entry in matches)
+                names = ", ".join(sorted(entry.relative_to(root).as_posix() for entry in matches))
                 report("CASE_CONFLICT", f"Several entries match this segment: {names}.")
                 return True
             if not matches:

@@ -1,3 +1,3 @@
-# Fixture Doctor v0.105.0
+# Fixture Doctor v0.106.0
 
-- Locate all sources with a given finding identity.
+- Report deterministic alternatives for ambiguous path casing.
