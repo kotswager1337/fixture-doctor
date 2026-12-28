@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.119.0
+
+- Export graph edges in a stable tabular format.
+
 ## 0.118.0
 
 - Compare graphs against two saved reports.
