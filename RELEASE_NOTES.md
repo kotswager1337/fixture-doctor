@@ -1,3 +1,3 @@
-# Fixture Doctor v0.110.0
+# Fixture Doctor v0.111.0
 
-- Explain why resource declarations are outside scan scope.
+- Report ambiguous UID sidecars with candidate paths.
