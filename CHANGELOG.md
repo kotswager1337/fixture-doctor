@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.94.0
+
+- Stabilize the PR-to-export workflow with a reproducible single-project acceptance demo.
+
 ## 0.93.0
 
 - Extend the local public compatibility trial to Control Gallery and reject modified corpus sources.

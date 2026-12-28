@@ -38,17 +38,24 @@ def run_pr(cli, directory, *, onboarding=False, pin=None):
         (directory / f"{repository.name}-{commit[:8]}.json").write_text(result, encoding="utf-8")
 
 
-def run_export(cli, directory, godot):
-    project = directory / "export-demo"
-    shutil.copytree(Path(__file__).with_name("export_demo"), project)
+def run_export(cli, directory, godot, project=None):
+    if project is None:
+        project = directory / "export-demo"
+        shutil.copytree(Path(__file__).with_name("export_demo"), project)
     editor = inspect_command([godot, "--headless", "--path", str(project), "--editor", "--import"], 0)
     assert "ERROR:" not in editor
     started = inspect_command([godot, "--headless", "--path", str(project), "--quit-after", "5"], 0)
     assert "FIXTURE_DOCTOR_READY" in started
+    commit_args = []
+    if (project / ".git").is_dir():
+        from clone_demo import git
+
+        commit_args = ["--source-commit", git(project, "rev-parse", "HEAD")]
     for preset, expected in (("Desktop", 0), ("Broken", 1)):
         bundle = directory / f"bundle-{preset}"
         exported = inspect_command([cli, "build-export", str(project), "--godot", godot, "--preset", preset,
-                                    "--mode", "debug", "--entry", "game.exe", "--output", str(bundle), "--trusted"], 0)
+                                    "--mode", "debug", "--entry", "game.exe", "--output", str(bundle), "--trusted",
+                                    *commit_args], 0)
         build = json.loads(exported)
         assert build["status"] == "PASS"
         (directory / f"export-{preset}.json").write_text(exported, encoding="utf-8")

@@ -82,3 +82,41 @@ well as the startup reports. Godot can run the source copy because runtime.json
 is present. The Broken preset excludes it from the exported game. Compare the
 build reports with the startup reports to distinguish successful packaging
 from a game that can actually read its runtime data.
+
+## End-to-end release demo
+
+From extracted sources, install the matching wheel and run the complete
+local flow with the matching Windows Desktop debug export template.
+
+```text
+python examples/full_release_demo.py --cli PATH_TO_FIXTURE_DOCTOR --godot PATH_TO_GODOT_EDITOR --reports evidence-release
+```
+
+The same disposable project supplies the original PR findings, dependency
+chain, patch preview, isolated fix verification, clean rescan and two Windows
+export outcomes. Exit 0 means the invoked check passed. Exit 1 denotes a
+confirmed finding or test failure. Exit 2 denotes invalid inputs or an
+incomplete run. Use the per-command schema and exit code for automation.
+
+## Automation reference
+
+| Command | Example invocation and output |
+| --- | --- |
+| check-policy | check-policy ./game --policy policy.toml emits requirement findings. |
+| inspect-imports | inspect-imports ./game checks source paths declared in .import files. |
+| check-pack | check-pack game.zip --contract release.toml --platform windows checks ZIP format, required members and uncompressed bytes. |
+| compare-packs | compare-packs before.zip after.zip --details adds per-file sizes and digests for changed entries. |
+| report-schema | report-schema check or report-schema review-pr emits the corresponding JSON Schema for reports. |
+| explain | explain --report report.json --finding-id ID reads the finding and saved rule decision. |
+| suggest-fixes | suggest-fixes ./game --format json --code CASE_MISMATCH --save-plan approved.json previews matching edits. |
+| verify-fix | verify-fix ./game approved.json --source scene.tscn checks a disposable copy. |
+| report-history | report-history v1=first.json v2=second.json compares matched static report types in release order. |
+
+A check-pack policy uses a TOML table such as [platform.windows], with
+format = "zip", required = ["game.exe"] and max_uncompressed_bytes = 100000000.
+Use the command help for further arguments and keep report or policy files
+outside the game folder when they are not intended to ship with the game.
+
+verify-fix returns 1 for a newly introduced problem, 2 for an incomplete run
+and 0 when no new problems were added. Inspect after_exit_code and remaining
+to see whether previously existing findings are still present.
