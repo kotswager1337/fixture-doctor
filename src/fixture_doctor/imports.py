@@ -79,6 +79,8 @@ def inspect(root):
         try:
             values = fields(sidecar)
             importer, _ = values.get(("remap", "importer"), (None, 0))
+            if importer is not None and not importer.strip():
+                raise ValueError("The declared importer name is empty.")
             declared, line = values.get(("deps", "source_file"), (None, 0))
             if declared is None and importer in {"keep", "skip"}:
                 continue

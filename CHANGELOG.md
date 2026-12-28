@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.99.0
+
+- Validate declared importer and required source metadata.
+
 ## 0.98.0
 
 - Report source casing mismatches in import sidecars.
