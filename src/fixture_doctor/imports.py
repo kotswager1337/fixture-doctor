@@ -52,7 +52,10 @@ def fields(path):
         if line.startswith("[") and line.endswith("]"):
             section = line[1:-1]
         elif match := FIELD.fullmatch(line):
-            values[section, match[1]] = (json.loads(match[2]), number)
+            key = section, match[1]
+            if key in values and key in {("remap", "importer"), ("deps", "source_file")}:
+                raise ValueError(f"Duplicate [{section}] {match[1]} at line {number}.")
+            values[key] = (json.loads(match[2]), number)
     return values
 
 
