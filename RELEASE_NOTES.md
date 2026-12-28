@@ -1,3 +1,3 @@
-# Fixture Doctor v0.116.0
+# Fixture Doctor v0.117.0
 
-- Expose cycles in dependency traversal.
+- Report multiple shortest paths when requested.

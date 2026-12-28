@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.117.0
+
+- Report multiple shortest paths when requested.
+
 ## 0.116.0
 
 - Expose cycles in dependency traversal.
