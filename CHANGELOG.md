@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.95.0
+
+- Preserve import diagnostics when a directory cannot be traversed or a sidecar disappears.
+
 ## 0.94.0
 
 - Stabilize the PR-to-export workflow with a reproducible single-project acceptance demo.
