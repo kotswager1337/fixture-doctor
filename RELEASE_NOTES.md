@@ -1,3 +1,3 @@
-# Fixture Doctor v0.112.0
+# Fixture Doctor v0.113.0
 
-- Trace source declarations for localized variants.
+- Validate scene dependency output against a saved schema.

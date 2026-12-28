@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.113.0
+
+- Validate scene dependency output against a saved schema.
+
 ## 0.112.0
 
 - Trace source declarations for localized variants.
