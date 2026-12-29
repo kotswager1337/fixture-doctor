@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.141.0
+
+- Validate concurrent scans with Unicode project paths.
+
 ## 0.140.0
 
 - Add incremental scan metrics for repeated project checks.
