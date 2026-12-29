@@ -1,3 +1,3 @@
-# Fixture Doctor v0.133.0
+# Fixture Doctor v0.134.0
 
-- Bound and summarize repeated Chromium request failures.
+- Add reproducible Web artifact acceptance on Chromium.
