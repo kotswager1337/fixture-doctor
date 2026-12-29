@@ -124,3 +124,9 @@ to see whether previously existing findings are still present.
 Run fixture-doctor dependents ./examples/dependency_demo missing.svg --format json.
 The three affected sources include base.tscn directly and both a.tscn and b.tscn
 through the base scene. The sample intentionally omits the target asset.
+
+For a Web export, build the trusted Web preset from examples/export_demo,
+then run fixture-doctor test-web with --ready fixtureDoctorReady and --trusted.
+Use the Godot editor and matching Web templates for the export. In a disposable
+copy of the output, remove the generated WASM and rerun. The report identifies
+the failed request and groups repeated attempts to fetch the same file.

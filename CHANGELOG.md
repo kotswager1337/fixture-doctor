@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.134.0
+
+- Add reproducible Web artifact acceptance on Chromium.
+
 ## 0.133.0
 
 - Bound and summarize repeated Chromium request failures.
