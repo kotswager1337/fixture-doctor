@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.137.0
+
+- Report finding recurrence after resolution.
+
 ## 0.136.0
 
 - Validate report history input identity across runs.

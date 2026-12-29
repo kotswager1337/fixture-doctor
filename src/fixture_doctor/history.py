@@ -8,6 +8,7 @@ def summarize(pairs):
     seen = set()
     first_seen = {}
     prior = None
+    confirmed_before = set()
     report_kind = None
     known_project = None
     rows = []
@@ -44,8 +45,10 @@ def summarize(pairs):
                "compared_to": prior[0] if complete and prior else None,
                "appeared": sorted(ids - prior[1]) if complete and prior else [],
                "resolved": sorted(prior[1] - ids) if complete and prior else []}
+        row["reappeared"] = sorted((ids - prior[1]) & confirmed_before) if complete and prior else []
         rows.append(row)
         if complete:
+            confirmed_before.update(ids)
             prior = tag, ids
     return {"schema_version": 1, "releases": rows, "exit_code": 2 if any(not row["complete"] for row in rows) else 0}
 
