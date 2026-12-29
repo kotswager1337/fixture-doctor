@@ -1,3 +1,3 @@
-# Fixture Doctor v0.142.0
+# Fixture Doctor v0.143.0
 
-- Preserve partial reports for failed project worker checks.
+- Improve offline HTML empty states and report accessibility.
