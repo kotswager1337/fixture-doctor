@@ -84,7 +84,13 @@ def run_cli(args):
         ordered = ordered[index - 1::total]
     def scan_project(project):
         nested = {path for path in discovered if path != project and path.is_relative_to(project)}
-        result = scan(project, nested_projects=nested)
+        try:
+            result = scan(project, nested_projects=nested)
+        except OSError as error:
+            return {"project": project.relative_to(root).as_posix(), "exit_code": 2,
+                    "files_scanned": 0, "references_checked": 0, "uid_checks": [],
+                    "findings": [{"source": ".", "line": 0, "code": "PROJECT_READ_ERROR",
+                                  "reference": "", "hint": error.strerror or str(error), "severity": "error"}]}
         return {
             "project": project.relative_to(root).as_posix(), "exit_code": result.exit_code,
             "files_scanned": result.files_scanned, "references_checked": result.references_checked,

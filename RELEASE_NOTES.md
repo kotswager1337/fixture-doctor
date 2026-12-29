@@ -1,3 +1,3 @@
-# Fixture Doctor v0.141.0
+# Fixture Doctor v0.142.0
 
-- Validate concurrent scans with Unicode project paths.
+- Preserve partial reports for failed project worker checks.
