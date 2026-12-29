@@ -1,3 +1,3 @@
-# Fixture Doctor v0.121.0
+# Fixture Doctor v0.122.0
 
-- Show unreachable sources among selected project scenes.
+- Rank direct references before transitive references.
