@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.130.0
+
+- Compare export readiness across two platform reports.
+
 ## 0.129.0
 
 - Include byte-level verification in export readiness reports.
