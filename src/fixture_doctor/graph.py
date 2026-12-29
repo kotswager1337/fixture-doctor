@@ -56,7 +56,7 @@ def resource_name(value):
     return path
 
 
-def dependency_chains(references, target):
+def dependency_chains(references, target, *, nearest_first=False):
     incoming = defaultdict(list)
     for reference in sorted(references, key=lambda edge: (edge.source, edge.line, edge.target)):
         incoming[reference.target].append(reference)
@@ -69,7 +69,10 @@ def dependency_chains(references, target):
             next_edge[reference.source] = reference
             pending.append(reference.source)
 
-    for source in sorted(next_edge.keys() - {target}):
+    seeds = [source for source in next_edge if source != target]
+    if not nearest_first:
+        seeds.sort()
+    for source in seeds:
         chain = []
         edge = next_edge[source]
         while edge is not None:
@@ -165,6 +168,7 @@ def add_command(commands):
     parser.add_argument("project", type=Path)
     parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
     parser.add_argument("--cache", type=Path, help="Reuse unchanged parsed declarations while rebuilding dependencies")
+    parser.add_argument("--nearest-first", action="store_true", help="Show direct dependents first")
     parser.add_argument("--scene", action="append", default=[], help="Check if an explicitly named scene can reach the target")
     parser.add_argument("--group-directories", action="store_true", help="Group displayed dependent sources by directory in JSON")
     parser.add_argument("--alternatives", action="store_true", help="Include multiple shortest paths (requires --limit)")
@@ -181,6 +185,8 @@ def run_cli(args, scan):
             raise ValueError("--scene requires project-relative .tscn paths and JSON output.")
         if args.group_directories and args.format != "json":
             raise ValueError("--group-directories requires JSON output.")
+        if args.alternatives and args.nearest_first:
+            raise ValueError("Use --nearest-first without --alternatives.")
         if args.alternatives and (args.limit is None or args.format != "json"):
             raise ValueError("--alternatives requires JSON output and --limit.")
         if args.cycles and args.format != "json":
@@ -195,8 +201,8 @@ def run_cli(args, scan):
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 2
-    find = shortest_alternatives if args.alternatives else dependency_chains
-    eligible = find(result.references, target)
+    eligible = (shortest_alternatives(result.references, target) if args.alternatives else
+                dependency_chains(result.references, target, nearest_first=args.nearest_first))
     chains = list(eligible if args.limit is None else islice(eligible, args.limit + 1))
     truncated = args.limit is not None and len(chains) > args.limit
     if truncated:

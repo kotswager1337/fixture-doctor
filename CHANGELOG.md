@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.122.0
+
+- Rank direct references before transitive references.
+
 ## 0.121.0
 
 - Show unreachable sources among selected project scenes.
