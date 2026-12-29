@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.124.0
+
+- Document and benchmark graph traversal on a larger fixture.
+
 ## 0.123.0
 
 - Filter dependency output by origin without changing the scan.
