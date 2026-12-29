@@ -29,7 +29,7 @@ class BundleHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def test_bundle(args):
-    result = {"schema_version": 1, "status": "ERROR", "reason": None, "exit_code": 2, "failed_requests": [], "console_errors": [], "browser_version": None}
+    result = {"schema_version": 1, "status": "ERROR", "reason": None, "exit_code": 2, "failed_requests": [], "console_errors": [], "browser_version": None, "blocked_external_hosts": []}
     index = args.entry
     if Path(index).name != index or index in {".", ".."} or not IDENTIFIER.fullmatch(args.ready) or args.timeout <= 0:
         return {**result, "reason": "invalid_entry_readiness_or_timeout"}
@@ -52,8 +52,18 @@ def test_bundle(args):
                     with playwright.chromium.launch(executable_path=executable, headless=True) as browser:
                         result["browser_version"] = browser.version
                         context = browser.new_context(service_workers="block")
-                        context.route("**/*", lambda route: route.continue_()
-                                      if route.request.url.startswith(origin + "/") else route.abort())
+                        def route_request(route):
+                            url = route.request.url
+                            if url.startswith(origin + "/"):
+                                route.continue_()
+                            else:
+                                host = urlsplit(url).hostname
+                                hosts = result["blocked_external_hosts"]
+                                if host and host not in hosts and len(hosts) < 20:
+                                    hosts.append(host)
+                                route.abort()
+
+                        context.route("**/*", route_request)
                         page = context.new_page()
                         errors = []
                         failed = result["failed_requests"]
