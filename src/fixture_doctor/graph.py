@@ -168,6 +168,7 @@ def add_command(commands):
     parser.add_argument("project", type=Path)
     parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
     parser.add_argument("--cache", type=Path, help="Reuse unchanged parsed declarations while rebuilding dependencies")
+    parser.add_argument("--origin", action="append", default=[], help="Display chains containing any selected edge origin")
     parser.add_argument("--nearest-first", action="store_true", help="Show direct dependents first")
     parser.add_argument("--scene", action="append", default=[], help="Check if an explicitly named scene can reach the target")
     parser.add_argument("--group-directories", action="store_true", help="Group displayed dependent sources by directory in JSON")
@@ -203,6 +204,9 @@ def run_cli(args, scan):
         return 2
     eligible = (shortest_alternatives(result.references, target) if args.alternatives else
                 dependency_chains(result.references, target, nearest_first=args.nearest_first))
+    if args.origin:
+        eligible = (chain for chain in eligible
+                    if any(describe_edge(edge)["origin"] in args.origin for edge in chain))
     chains = list(eligible if args.limit is None else islice(eligible, args.limit + 1))
     truncated = args.limit is not None and len(chains) > args.limit
     if truncated:
@@ -213,6 +217,8 @@ def run_cli(args, scan):
                   "chains": [[describe_edge(edge) for edge in chain] for chain in chains],
                   "limitations": ("Static references only. Shortest paths within the requested cap."
                                   if args.alternatives else "Static references only. One shortest chain per dependent.")}
+        if args.origin:
+            report["origin_filter"] = sorted(set(args.origin))
         if args.limit is not None:
             report["truncated"] = truncated
         if scenes:
