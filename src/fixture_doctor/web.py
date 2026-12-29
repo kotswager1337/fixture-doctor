@@ -28,8 +28,20 @@ class BundleHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def add_failed_request(report, entry):
+    rows = report["failed_requests"]
+    for row in rows:
+        if all(row.get(key) == value for key, value in entry.items()) and set(row) - {"count"} == entry.keys():
+            row["count"] += 1
+            return
+    if len(rows) < 50:
+        rows.append({**entry, "count": 1})
+    else:
+        report["omitted_failed_requests"] += 1
+
+
 def test_bundle(args):
-    result = {"schema_version": 1, "status": "ERROR", "reason": None, "exit_code": 2, "failed_requests": [], "console_errors": [], "browser_version": None, "blocked_external_hosts": []}
+    result = {"schema_version": 1, "status": "ERROR", "reason": None, "exit_code": 2, "failed_requests": [], "console_errors": [], "browser_version": None, "blocked_external_hosts": [], "omitted_failed_requests": 0}
     index = args.entry
     if Path(index).name != index or index in {".", ".."} or not IDENTIFIER.fullmatch(args.ready) or args.timeout <= 0:
         return {**result, "reason": "invalid_entry_readiness_or_timeout"}
@@ -70,11 +82,11 @@ def test_bundle(args):
 
                         def on_response(response):
                             if response.status >= 400 and response.url.startswith(origin + "/"):
-                                failed.append({"path": urlsplit(response.url).path, "status": response.status})
+                                add_failed_request(result, {"path": urlsplit(response.url).path, "status": response.status})
 
                         def on_failure(request):
                             if request.url.startswith(origin + "/"):
-                                failed.append({"path": urlsplit(request.url).path, "failure": request.failure})
+                                add_failed_request(result, {"path": urlsplit(request.url).path, "failure": request.failure})
 
                         page.on("response", on_response)
                         page.on("requestfailed", on_failure)
