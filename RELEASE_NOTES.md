@@ -1,3 +1,3 @@
-# Fixture Doctor v0.123.0
+# Fixture Doctor v0.124.0
 
-- Filter dependency output by origin without changing the scan.
+- Document and benchmark graph traversal on a larger fixture.
