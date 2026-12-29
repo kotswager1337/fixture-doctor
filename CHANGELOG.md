@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.145.0
+
+- Run malformed configuration fixture cases without exception leakage.
+
 ## 0.144.0
 
 - Capture first-deployment evidence from a clean wheel.

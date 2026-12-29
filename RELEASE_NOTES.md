@@ -1,3 +1,3 @@
-# Fixture Doctor v0.144.0
+# Fixture Doctor v0.145.0
 
-- Capture first-deployment evidence from a clean wheel.
+- Run malformed configuration fixture cases without exception leakage.
