@@ -1,3 +1,3 @@
-# Fixture Doctor v0.137.0
+# Fixture Doctor v0.138.0
 
-- Report finding recurrence after resolution.
+- Compare baseline identities after a controlled migration.

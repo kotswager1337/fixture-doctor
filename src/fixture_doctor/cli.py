@@ -133,6 +133,8 @@ def main(argv=None):
         return local.run_cli(args)
     if args.command == "check-all":
         return projects.run_cli(args)
+    if args.command == "compare-baselines":
+        return baseline.compare_cli(args)
     if args.command == "baseline":
         return baseline.run_cli(args, scan)
     if args.command == "compare-dependencies":

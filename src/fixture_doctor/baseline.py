@@ -55,7 +55,28 @@ def classify(findings, counts):
     return {"new": new, "existing": existing, "entries": entries}
 
 
+def compare(before, after):
+    old, new = read_baseline(before), read_baseline(after)
+    def records(counts):
+        return [dict(zip(FIELDS, key), count=counts[key])
+                for key in sorted(counts, key=lambda value: json.dumps(value, ensure_ascii=True))]
+    return {"schema_version": 1, "added": records(new - old), "removed": records(old - new)}
+
+
+def compare_cli(args):
+    try:
+        report = compare(args.before, args.after)
+    except (OSError, ValueError) as error:
+        print(f"BASELINE_COMPARE_ERROR  {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, ensure_ascii=True, indent=2))
+    return 0
+
+
 def add_command(commands):
+    diff = commands.add_parser("compare-baselines", help="Compare problem identities and multiplicities")
+    diff.add_argument("before", type=Path)
+    diff.add_argument("after", type=Path)
     parser = commands.add_parser("baseline", help="Save existing scan problems in a new baseline file")
     parser.add_argument("project", type=Path)
     parser.add_argument("output", type=Path)

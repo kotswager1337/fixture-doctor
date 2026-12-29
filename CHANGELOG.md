@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.138.0
+
+- Compare baseline identities after a controlled migration.
+
 ## 0.137.0
 
 - Report finding recurrence after resolution.
