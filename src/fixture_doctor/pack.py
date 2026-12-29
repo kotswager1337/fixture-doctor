@@ -82,19 +82,27 @@ def run_policy(args):
         with args.contract.open("rb") as stream:
             data = tomllib.load(stream)
         policy = data["platform"][args.platform]
-        if not isinstance(policy, dict) or set(policy) != {"required", "format", "max_uncompressed_bytes"}:
+        required_fields = {"required", "format", "max_uncompressed_bytes"}
+        if not isinstance(policy, dict) or not required_fields <= policy.keys() or policy.keys() - required_fields - {"max_archive_bytes"}:
             raise ValueError("A platform requires required, format and max_uncompressed_bytes.")
         required, format_name, limit = (policy[key] for key in ("required", "format", "max_uncompressed_bytes"))
         if format_name != "zip" or type(limit) is not int or limit < 0:
             raise ValueError("Use format=zip and a nonnegative byte limit.")
         if not isinstance(required, list) or not all(isinstance(item, str) and zip_path(item) for item in required):
             raise ValueError("required must list archive-relative paths.")
+        archive_limit = policy.get("max_archive_bytes")
+        if archive_limit is not None and (type(archive_limit) is not int or archive_limit < 0):
+            raise ValueError("max_archive_bytes must be a nonnegative integer.")
         reasons = []
         missing = []
+        archive_bytes = None
         if args.archive.suffix.casefold() != ".zip":
             reasons.append("wrong_format")
             total = None
         else:
+            archive_bytes = args.archive.stat().st_size
+            if archive_limit is not None and archive_bytes > archive_limit:
+                reasons.append("archive_size_limit_exceeded")
             report = inventory(args.archive)
             files = {item["path"]: item for item in report["files"]}
             missing = sorted(set(required) - files.keys())
@@ -105,6 +113,7 @@ def run_policy(args):
                 reasons.append("size_limit_exceeded")
         result = {"schema_version": 1, "platform": args.platform, "violations": reasons,
                   "missing": missing, "total_uncompressed_bytes": total,
+                  "archive_bytes": archive_bytes, "max_archive_bytes": archive_limit,
                   "max_uncompressed_bytes": limit, "exit_code": int(bool(reasons))}
     except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
         print(f"PACK_CONTRACT_ERROR  {error}", file=sys.stderr)

@@ -1,3 +1,3 @@
-# Fixture Doctor v0.124.0
+# Fixture Doctor v0.125.0
 
-- Document and benchmark graph traversal on a larger fixture.
+- Add explicit ZIP contract limits for compressed artifact sizes.
