@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.127.0
+
+- Capture artifact metadata mismatch causes independently.
+
 ## 0.126.0
 
 - Compare ZIP package names against platform patterns.
