@@ -31,7 +31,8 @@ def copy_project(source, target):
 
 def run_export(args):
     result = {"schema_version": 1, "preset": args.preset, "mode": args.mode, "status": "ERROR",
-              "reason": None, "godot_version": None, "diagnostics": [], "exit_code": 2}
+              "reason": None, "godot_version": None, "diagnostics": [], "exit_code": 2,
+              "steps": {stage: "skipped" for stage in ("copy", "engine", "export", "hash", "write")}}
     commit = getattr(args, "source_commit", None)
     if commit is not None and not re.fullmatch(r"[a-f0-9]{40}", commit):
         return {**result, "reason": "invalid_source_commit_claim"}
@@ -54,8 +55,10 @@ def run_export(args):
             scratch = Path(directory).resolve()
             project = scratch / "project"
             copy_project(source, project)
+            result["steps"]["copy"] = "passed"
             try:
                 editor, result["godot_version"] = engine_version(args.godot, scratch)
+                result["steps"]["engine"] = "passed"
             except (VerificationError, OSError, subprocess.TimeoutExpired) as error:
                 return {**result, "reason": "engine_unavailable", "diagnostics": [str(error)]}
             outputs = scratch / "outputs"
@@ -80,6 +83,7 @@ def run_export(args):
                 )))
                 return {**result, "reason": "missing_template" if missing_template else "project_or_preset_error",
                         "diagnostics": diagnostics or combined.splitlines()[-30:], "status": "FAIL", "exit_code": 1}
+            result["steps"]["export"] = "passed"
             files = [built] if args.mode == "pack" else sorted(outputs.iterdir())
             artifacts = []
             for item in files:
@@ -88,6 +92,7 @@ def run_export(args):
                 with item.open("rb") as stream:
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                 artifacts.append({"path": item.name, "size": item.stat().st_size, "sha256": digest})
+            result["steps"]["hash"] = "passed"
             if args.mode == "pack":
                 with built.open("rb") as stream, destination.open("xb") as target:
                     shutil.copyfileobj(stream, target)
@@ -99,6 +104,7 @@ def run_export(args):
                 except (OSError, ValueError):
                     shutil.rmtree(destination)
                     raise
+            result["steps"]["write"] = "passed"
             return {**result, "status": "PASS", "exit_code": 0, "output": destination.name,
                     "artifacts": artifacts, "source_commit_claim": commit,
                     "source_commit_verification": "metadata_claim_only" if commit else "unavailable"}

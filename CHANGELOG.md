@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.128.0
+
+- Report skipped export steps with exact reasons.
+
 ## 0.127.0
 
 - Capture artifact metadata mismatch causes independently.
