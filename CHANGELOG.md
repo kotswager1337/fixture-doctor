@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.135.0
+
+- Expose rule applicability in structured explain output.
+
 ## 0.134.0
 
 - Add reproducible Web artifact acceptance on Chromium.
