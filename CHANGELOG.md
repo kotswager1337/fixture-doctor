@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.129.0
+
+- Include byte-level verification in export readiness reports.
+
 ## 0.128.0
 
 - Report skipped export steps with exact reasons.
