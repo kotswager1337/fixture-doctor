@@ -1,3 +1,3 @@
-# Fixture Doctor v0.130.0
+# Fixture Doctor v0.131.0
 
-- Compare export readiness across two platform reports.
+- Add a reproducible desktop multi-step fixture.

@@ -26,3 +26,5 @@ include examples/full_release_demo.py
 include examples/import_evidence.py
 
 include examples/dependency_benchmark.py
+
+include examples/desktop_signal_demo.py

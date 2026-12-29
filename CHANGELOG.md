@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.131.0
+
+- Add a reproducible desktop multi-step fixture.
+
 ## 0.130.0
 
 - Compare export readiness across two platform reports.
