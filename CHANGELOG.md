@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.132.0
+
+- Distinguish missing Web resources from external requests.
+
 ## 0.131.0
 
 - Add a reproducible desktop multi-step fixture.
