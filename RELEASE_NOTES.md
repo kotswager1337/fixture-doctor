@@ -1,3 +1,3 @@
-# Fixture Doctor v0.140.0
+# Fixture Doctor v0.141.0
 
-- Add incremental scan metrics for repeated project checks.
+- Validate concurrent scans with Unicode project paths.
