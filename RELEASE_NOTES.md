@@ -1,3 +1,3 @@
-# Fixture Doctor v0.136.0
+# Fixture Doctor v0.137.0
 
-- Validate report history input identity across runs.
+- Report finding recurrence after resolution.
