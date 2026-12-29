@@ -1,3 +1,3 @@
-# Fixture Doctor v0.132.0
+# Fixture Doctor v0.133.0
 
-- Distinguish missing Web resources from external requests.
+- Bound and summarize repeated Chromium request failures.

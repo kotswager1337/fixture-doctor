@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.133.0
+
+- Bound and summarize repeated Chromium request failures.
+
 ## 0.132.0
 
 - Distinguish missing Web resources from external requests.
