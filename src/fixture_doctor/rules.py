@@ -95,9 +95,13 @@ def run_cli(args):
             raise ValueError("Supply a rule code, project-relative source and --rules.")
         if not RULE.fullmatch(args.rule) or invalid_path(args.source):
             raise ValueError("Supply a rule code and a project-relative source path.")
-        result = explain(load(args.rules), args.rule, args.source)
+        config = load(args.rules)
+        result = explain(config, args.rule, args.source)
     except (OSError, ValueError, TypeError, AttributeError, KeyError) as error:
         print(f"RULES_ERROR  {error}", file=sys.stderr)
         return 2
+    result["decision_source"] = (
+        "exception" if result["exceptions"] else "configured" if args.rule in config[0] else "default"
+    )
     print(json.dumps({"rule": args.rule, "source": args.source, **result}, ensure_ascii=True, indent=2))
     return 0

@@ -1,3 +1,3 @@
-# Fixture Doctor v0.134.0
+# Fixture Doctor v0.135.0
 
-- Add reproducible Web artifact acceptance on Chromium.
+- Expose rule applicability in structured explain output.
