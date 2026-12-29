@@ -1,3 +1,3 @@
-# Fixture Doctor v0.128.0
+# Fixture Doctor v0.129.0
 
-- Report skipped export steps with exact reasons.
+- Include byte-level verification in export readiness reports.

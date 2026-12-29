@@ -1,4 +1,6 @@
+import hashlib
 import json
+import re
 import os
 import shutil
 import signal
@@ -42,6 +44,9 @@ def run_desktop(args):
     file = args.executable.resolve(strict=False)
     if not file.is_file():
         return {**result, "reason": "executable_missing"}
+    expected = getattr(args, "sha256", None)
+    if expected is not None and not re.fullmatch(r"[a-f0-9]{64}", expected):
+        return {**result, "reason": "invalid_sha256"}
     try:
         with tempfile.TemporaryDirectory(prefix="fixture-doctor-desktop-") as directory:
             scratch = Path(directory)
@@ -54,6 +59,12 @@ def run_desktop(args):
                 file = work / relative
             else:
                 work.mkdir()
+            if expected is not None:
+                with file.open("rb") as content:
+                    actual = hashlib.file_digest(content, "sha256").hexdigest()
+                result["sha256"] = actual
+                if actual != expected:
+                    return {**result, "status": "FAIL", "reason": "digest_mismatch", "exit_code": 1}
             with log.open("wb") as stream, log.open("rb") as reader:
                 process = subprocess.Popen([str(file), *args.argument], cwd=work,
                                            stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
@@ -99,6 +110,7 @@ def add_command(commands):
     parser.add_argument("--ready", help="Exact final readiness line emitted on stdout or stderr")
     parser.add_argument("--step", action="append", default=[], metavar="LABEL=LINE",
                         help="Require an exact output line before the next step (repeatable)")
+    parser.add_argument("--sha256", help="Require the executable to match this SHA-256 before launch")
     parser.add_argument("--timeout", type=float, default=30)
     parser.add_argument("--trusted", required=True, action="store_true")
 
