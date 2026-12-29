@@ -1,3 +1,3 @@
-# Fixture Doctor v0.129.0
+# Fixture Doctor v0.130.0
 
-- Include byte-level verification in export readiness reports.
+- Compare export readiness across two platform reports.

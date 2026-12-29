@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 
-def aggregate(manifest):
+def aggregate(manifest, *, details=False):
     specification = json.loads(manifest.read_text(encoding="utf-8-sig"))
     if not isinstance(specification, list) or not specification:
         raise ValueError("Expected a nonempty array of matrix jobs.")
@@ -26,6 +26,9 @@ def aggregate(manifest):
             if type(value) is not int or value not in (0, 1, 2):
                 raise ValueError("Unknown report result")
             job.update(exit_code=value, status=["PASS", "FAIL", "ERROR"][value])
+            if details:
+                job["evidence"] = {key: data[key] for key in ("reason", "preset", "godot_version", "browser_version")
+                                   if key in data}
         except FileNotFoundError:
             job.update(exit_code=2, status="MISSING")
         except (OSError, ValueError):
@@ -41,12 +44,13 @@ def aggregate(manifest):
 def add_command(commands):
     parser = commands.add_parser("matrix-report", help="Aggregate reports for explicitly expected CI jobs")
     parser.add_argument("manifest", type=Path)
+    parser.add_argument("--details", action="store_true", help="Include reported readiness evidence in JSON")
     parser.add_argument("--format", choices=("json", "text"), default="json")
 
 
 def run_cli(args):
     try:
-        report = aggregate(args.manifest)
+        report = aggregate(args.manifest, details=args.details)
     except (OSError, ValueError) as error:
         print(f"MATRIX_ERROR  {error}", file=sys.stderr)
         return 2
