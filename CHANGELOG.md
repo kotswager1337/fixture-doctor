@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.146.0
+
+- Test Unicode and spaces in repair previews.
+
 ## 0.145.0
 
 - Run malformed configuration fixture cases without exception leakage.
