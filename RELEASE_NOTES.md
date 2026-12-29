@@ -1,3 +1,3 @@
-# Fixture Doctor v0.127.0
+# Fixture Doctor v0.128.0
 
-- Capture artifact metadata mismatch causes independently.
+- Report skipped export steps with exact reasons.
