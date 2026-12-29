@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.123.0
+
+- Filter dependency output by origin without changing the scan.
+
 ## 0.122.0
 
 - Rank direct references before transitive references.

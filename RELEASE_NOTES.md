@@ -1,3 +1,3 @@
-# Fixture Doctor v0.122.0
+# Fixture Doctor v0.123.0
 
-- Rank direct references before transitive references.
+- Filter dependency output by origin without changing the scan.
