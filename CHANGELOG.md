@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.136.0
+
+- Validate report history input identity across runs.
+
 ## 0.135.0
 
 - Expose rule applicability in structured explain output.

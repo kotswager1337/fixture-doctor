@@ -1,3 +1,3 @@
-# Fixture Doctor v0.135.0
+# Fixture Doctor v0.136.0
 
-- Expose rule applicability in structured explain output.
+- Validate report history input identity across runs.
