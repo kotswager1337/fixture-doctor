@@ -1,3 +1,3 @@
-# Fixture Doctor v0.139.0
+# Fixture Doctor v0.140.0
 
-- Document handling of additive JSON fields.
+- Add incremental scan metrics for repeated project checks.
