@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.139.0
+
+- Document handling of additive JSON fields.
+
 ## 0.138.0
 
 - Compare baseline identities after a controlled migration.

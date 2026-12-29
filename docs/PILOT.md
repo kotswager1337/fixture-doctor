@@ -130,3 +130,9 @@ then run fixture-doctor test-web with --ready fixtureDoctorReady and --trusted.
 Use the Godot editor and matching Web templates for the export. In a disposable
 copy of the output, remove the generated WASM and rerun. The report identifies
 the failed request and groups repeated attempts to fetch the same file.
+
+Consumers should preserve and ignore fields they do not recognize in schemas
+that retain a version. Required invariants are captured by report-schema.
+Dependency reports are schema 1 and static check and review reports are schema 4.
+Compare an identical command and target across runs. A truncated report provides
+observations about shown findings without evidence that omitted findings resolved.
