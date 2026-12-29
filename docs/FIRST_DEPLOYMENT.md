@@ -32,3 +32,8 @@ Run `python examples/release_demos.py --reports demo-reports` from the extracted
 Start with `fixture-doctor check ./game`. If you need a baseline for existing findings, explicitly generate and review it before committing. Then follow [Install the PR check](GITHUB_ACTIONS.md) and open a test PR before requiring the check.
 
 Report consumers should check schema_version for each command. In this release, check, verify-clone and review-pr use schema 4, with command-specific fields. The new commands use schema 1. Scan results use exit codes 0 (pass), 1 (finding) and 2 (incomplete analysis or invalid invocation). The built-in help lists each command's arguments.
+
+Retain the onboarding evidence directory outside the project. Its two JSON
+files identify the failing and repaired revisions created by the demo.
+Use the report exit code and the head commit to check that the intended
+revision was diagnosed in each run.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.144.0
+
+- Capture first-deployment evidence from a clean wheel.
+
 ## 0.143.0
 
 - Improve offline HTML empty states and report accessibility.

@@ -1,3 +1,3 @@
-# Fixture Doctor v0.143.0
+# Fixture Doctor v0.144.0
 
-- Improve offline HTML empty states and report accessibility.
+- Capture first-deployment evidence from a clean wheel.
