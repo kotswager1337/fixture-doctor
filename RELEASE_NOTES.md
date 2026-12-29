@@ -1,3 +1,3 @@
-# Fixture Doctor v0.125.0
+# Fixture Doctor v0.126.0
 
-- Add explicit ZIP contract limits for compressed artifact sizes.
+- Compare ZIP package names against platform patterns.

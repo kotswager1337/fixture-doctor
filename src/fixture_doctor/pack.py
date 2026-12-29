@@ -1,3 +1,4 @@
+import fnmatch
 import hashlib
 import json
 import re
@@ -83,7 +84,7 @@ def run_policy(args):
             data = tomllib.load(stream)
         policy = data["platform"][args.platform]
         required_fields = {"required", "format", "max_uncompressed_bytes"}
-        if not isinstance(policy, dict) or not required_fields <= policy.keys() or policy.keys() - required_fields - {"max_archive_bytes"}:
+        if not isinstance(policy, dict) or not required_fields <= policy.keys() or policy.keys() - required_fields - {"max_archive_bytes", "archive_name"}:
             raise ValueError("A platform requires required, format and max_uncompressed_bytes.")
         required, format_name, limit = (policy[key] for key in ("required", "format", "max_uncompressed_bytes"))
         if format_name != "zip" or type(limit) is not int or limit < 0:
@@ -93,7 +94,12 @@ def run_policy(args):
         archive_limit = policy.get("max_archive_bytes")
         if archive_limit is not None and (type(archive_limit) is not int or archive_limit < 0):
             raise ValueError("max_archive_bytes must be a nonnegative integer.")
+        pattern = policy.get("archive_name")
+        if pattern is not None and (not isinstance(pattern, str) or not zip_path(pattern) or "/" in pattern):
+            raise ValueError("archive_name must be a filename pattern.")
         reasons = []
+        if pattern and not fnmatch.fnmatchcase(args.archive.name, pattern):
+            reasons.append("archive_name_mismatch")
         missing = []
         archive_bytes = None
         if args.archive.suffix.casefold() != ".zip":

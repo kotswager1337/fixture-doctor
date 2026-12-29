@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.126.0
+
+- Compare ZIP package names against platform patterns.
+
 ## 0.125.0
 
 - Add explicit ZIP contract limits for compressed artifact sizes.
