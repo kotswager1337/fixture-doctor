@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.143.0
+
+- Improve offline HTML empty states and report accessibility.
+
 ## 0.142.0
 
 - Preserve partial reports for failed project worker checks.

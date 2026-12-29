@@ -31,6 +31,7 @@ function filterReports() {
         group.hidden = !group.querySelector('article:not([hidden])');
     }
     document.querySelector('#shown').textContent = shown + ' visible items';
+    document.querySelector('#empty').hidden = shown !== 0;
 }
 control.addEventListener('input', filterReports);
 groupFilter.addEventListener('change', filterReports);
@@ -119,7 +120,8 @@ def render(report):
 <label for="search">Search report items</label><input id="search" type="search">
 <label for="group">Report section</label><select id="group"><option value="">All sections</option>{group_options}</select>
 {filters}
-<p id="shown" aria-live="polite">{total} visible items</p>{groups_html}</main><script>{SCRIPT}</script></body></html>
+<p id="shown" aria-live="polite">{total} visible items</p>
+<p id="empty" {'hidden' if total else ''}>No report items match.</p>{groups_html}</main><script>{SCRIPT}</script></body></html>
 """
 
 
