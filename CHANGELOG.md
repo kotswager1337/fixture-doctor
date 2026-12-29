@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.125.0
+
+- Add explicit ZIP contract limits for compressed artifact sizes.
+
 ## 0.124.0
 
 - Document and benchmark graph traversal on a larger fixture.
