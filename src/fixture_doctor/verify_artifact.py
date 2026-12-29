@@ -59,6 +59,7 @@ def verify(args):
             "checks": {"bytes": "match" if observed == sha else "mismatch",
                        "embedded_version": ("match" if embedded == version else "mismatch") if embedded else "unavailable",
                        "commit": "claim_compared" if args.commit else "not_requested"},
+            "expectations": {"sha256": sha, "version": args.version, "commit_claim": args.commit},
             "failures": failures, "exit_code": int(bool(failures))}
 
 

@@ -1,3 +1,3 @@
-# Fixture Doctor v0.126.0
+# Fixture Doctor v0.127.0
 
-- Compare ZIP package names against platform patterns.
+- Capture artifact metadata mismatch causes independently.
