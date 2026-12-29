@@ -168,6 +168,7 @@ def add_command(commands):
     parser.add_argument("project", type=Path)
     parser.add_argument("resource", help="Project-relative path, optionally prefixed with res://")
     parser.add_argument("--cache", type=Path, help="Reuse unchanged parsed declarations while rebuilding dependencies")
+    parser.add_argument("--cache-stats", action="store_true", help="Include declaration cache metrics in JSON")
     parser.add_argument("--origin", action="append", default=[], help="Display chains containing any selected edge origin")
     parser.add_argument("--nearest-first", action="store_true", help="Show direct dependents first")
     parser.add_argument("--scene", action="append", default=[], help="Check if an explicitly named scene can reach the target")
@@ -181,6 +182,8 @@ def add_command(commands):
 def run_cli(args, scan):
     try:
         target = resource_name(args.resource)
+        if args.cache_stats and (args.cache is None or args.format != "json"):
+            raise ValueError("--cache-stats requires --cache and JSON output.")
         scenes = sorted({resource_name(path) for path in args.scene})
         if any(not path.lower().endswith(".tscn") for path in scenes) or (scenes and args.format != "json"):
             raise ValueError("--scene requires project-relative .tscn paths and JSON output.")
@@ -217,6 +220,8 @@ def run_cli(args, scan):
                   "chains": [[describe_edge(edge) for edge in chain] for chain in chains],
                   "limitations": ("Static references only. Shortest paths within the requested cap."
                                   if args.alternatives else "Static references only. One shortest chain per dependent.")}
+        if args.cache_stats:
+            report["cache"] = {"hits": cache.hits, "misses": cache.misses}
         if args.origin:
             report["origin_filter"] = sorted(set(args.origin))
         if args.limit is not None:

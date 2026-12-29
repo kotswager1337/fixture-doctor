@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.140.0
+
+- Add incremental scan metrics for repeated project checks.
+
 ## 0.139.0
 
 - Document handling of additive JSON fields.
