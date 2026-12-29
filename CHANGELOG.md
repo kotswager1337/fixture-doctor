@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.142.0
+
+- Preserve partial reports for failed project worker checks.
+
 ## 0.141.0
 
 - Validate concurrent scans with Unicode project paths.
