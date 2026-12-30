@@ -1,3 +1,3 @@
-# Fixture Doctor v0.151.0
+# Fixture Doctor v0.152.0
 
-- Document practical limits for untrusted source data.
+- Test release demos against installed wheels on both platforms.
