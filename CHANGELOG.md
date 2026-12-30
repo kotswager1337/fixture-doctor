@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.150.0
+
+- Pin scope and fixture commits in publication reports.
+
 ## 0.149.0
 
 - Record tested CLI and interpreter versions in acceptance evidence.
