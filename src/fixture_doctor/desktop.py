@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import re
 import os
 import shutil
@@ -35,7 +36,8 @@ def run_desktop(args):
     steps = [value.partition("=") for value in getattr(args, "step", [])]
     if args.ready:
         steps.append(("ready", "=", args.ready))
-    if (not steps or args.timeout <= 0 or len({label for label, _, _ in steps}) != len(steps)
+    if (not steps or not math.isfinite(args.timeout) or args.timeout <= 0
+            or len({label for label, _, _ in steps}) != len(steps)
             or any(not label.strip() or not separator or not value.strip() or "\r" in value or "\n" in value
                    for label, separator, value in steps)):
         return {**result, "reason": "invalid_readiness_or_timeout"}

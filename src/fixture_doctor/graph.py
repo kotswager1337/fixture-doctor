@@ -140,6 +140,8 @@ def compare_reports(before, after):
         raise ValueError("Expected two dependency reports of schema 1.")
     if before.get("target") != after.get("target"):
         raise ValueError("Dependency reports must use the same target.")
+    if before.get("origin_filter", []) != after.get("origin_filter", []):
+        raise ValueError("Dependency reports must use the same origin filter.")
     def edges(report):
         return {(edge["source"], edge["line"], edge["target"], edge["reference_type"])
                 for chain in report["chains"] for edge in chain}

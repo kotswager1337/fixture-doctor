@@ -1,3 +1,3 @@
-# Fixture Doctor v0.153.0
+# Fixture Doctor v0.154.0
 
-- Run a public compatibility trial with pinned reproducible inputs.
+- Stabilize the complete PR-to-export workflow and publish compatibility notes.
