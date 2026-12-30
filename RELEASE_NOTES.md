@@ -1,3 +1,3 @@
-# Fixture Doctor v0.147.0
+# Fixture Doctor v0.148.0
 
-- Verify that dry-run repair leaves a dirty worktree intact.
+- Validate source archives for reproducible packaging.

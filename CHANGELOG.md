@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.148.0
+
+- Validate source archives for reproducible packaging.
+
 ## 0.147.0
 
 - Verify that dry-run repair leaves a dirty worktree intact.

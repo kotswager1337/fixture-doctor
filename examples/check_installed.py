@@ -18,6 +18,10 @@ def main():
         files = {member.name.split("/", 1)[-1] for member in archive if member.isfile()}
     required = {"LICENSE", "pyproject.toml", "examples/pass/project.godot", "examples/release_demos.py",
                 "src/fixture_doctor/data/check-v4.schema.json", "docs/FIRST_DEPLOYMENT.md"}
+    private = sorted(name for name in files if any(part in {".git", ".venv", ".env", "__pycache__"}
+                                                   for part in Path(name).parts))
+    if private:
+        raise RuntimeError(f"Unexpected local material in the source distribution: {private}")
     if not required <= files:
         raise RuntimeError(f"Missing files in the source distribution: {sorted(required - files)}")
     with tempfile.TemporaryDirectory() as directory:
