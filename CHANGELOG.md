@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.147.0
+
+- Verify that dry-run repair leaves a dirty worktree intact.
+
 ## 0.146.0
 
 - Test Unicode and spaces in repair previews.
