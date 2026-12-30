@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.153.0
+
+- Run a public compatibility trial with pinned reproducible inputs.
+
 ## 0.152.0
 
 - Test release demos against installed wheels on both platforms.

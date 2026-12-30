@@ -1,3 +1,3 @@
-# Fixture Doctor v0.152.0
+# Fixture Doctor v0.153.0
 
-- Test release demos against installed wheels on both platforms.
+- Run a public compatibility trial with pinned reproducible inputs.

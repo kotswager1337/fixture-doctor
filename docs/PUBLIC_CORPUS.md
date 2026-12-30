@@ -45,3 +45,8 @@ three scanned source files and five references. The working tree must match
 the pinned revision for each selected project. Run the corpus command after
 adding gui/control_gallery to the sparse checkout. This trial uses public
 source code locally. It represents no participation by the upstream owner.
+
+For a repeatable local trial, add --with-provenance to the corpus command
+and retain the report. It identifies each pinned commit and project directory.
+This trial includes the unmodified Godot demos and the isolated resource-removal
+variants. Upstream maintainers were not asked to review or endorse the trial.
