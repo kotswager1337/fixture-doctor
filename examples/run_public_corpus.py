@@ -43,6 +43,7 @@ def main():
     parser.add_argument("--cli", default="fixture-doctor")
     parser.add_argument("--observe", action="store_true", help="Print current results without comparing expected output")
     parser.add_argument("--mutations", action="store_true", help="Test removed assets in temporary project copies")
+    parser.add_argument("--with-provenance", action="store_true", help="Wrap results with the selected repositories and commits")
     args = parser.parse_args()
     manifest = json.loads(Path(__file__).with_name("public_corpus.json").read_text(encoding="utf-8"))
     mismatches = []
@@ -72,6 +73,10 @@ def main():
             observed[key] = summary
             if not args.observe and summary != mutation["expected"]:
                 mismatches.append(key)
+    if args.with_provenance:
+        observed = {"schema_version": 1, "reports": observed, "projects": [
+            {key: case[key] for key in ("id", "repository", "commit", "project")} for case in manifest
+        ]}
     print(json.dumps(observed, indent=2, ensure_ascii=True))
     if mismatches:
         print(f"Corpus results changed: {', '.join(mismatches)}", file=sys.stderr)
