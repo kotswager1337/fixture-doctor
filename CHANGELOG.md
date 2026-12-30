@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.152.0
+
+- Test release demos against installed wheels on both platforms.
+
 ## 0.151.0
 
 - Document practical limits for untrusted source data.
