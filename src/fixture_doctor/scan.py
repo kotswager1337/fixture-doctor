@@ -162,6 +162,9 @@ def localization_declarations(lines):
         if parts[:2] == ["locale/translation_remaps", "="]:
             mapping = []
             parts = parts[2:]
+            if not parts:
+                yield number, "locale/translation_remaps", False, "localization.remap", None
+                continue
         elif not mapping:
             continue
         mapping.extend((number, part) for part in parts)

@@ -142,3 +142,11 @@ can include submodule references, linked paths and Git LFS pointers whose
 contents are outside this review. Read scope, diagnostics and the per-side
 coverage summary before treating a report as exhaustive. Run startup, import
 and export checks only against explicitly trusted projects.
+
+## Compatibility checkpoint v0.154.0
+
+Use the full release demo to validate the complete review, affected-scene
+discovery, preview, isolated recheck and paired Windows exports. Use
+compare-dependencies with reports on the same target and a complete,
+untruncated baseline. When examining readiness, keep artifact hashes and
+selected Godot version alongside the startup report.

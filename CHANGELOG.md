@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.154.0
+
+- Stabilize the complete PR-to-export workflow and publish compatibility notes.
+
 ## 0.153.0
 
 - Run a public compatibility trial with pinned reproducible inputs.
