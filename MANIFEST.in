@@ -28,3 +28,5 @@ include examples/import_evidence.py
 include examples/dependency_benchmark.py
 
 include examples/desktop_signal_demo.py
+
+include examples/environment_evidence.py

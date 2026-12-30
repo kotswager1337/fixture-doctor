@@ -1,3 +1,3 @@
-# Fixture Doctor v0.148.0
+# Fixture Doctor v0.149.0
 
-- Validate source archives for reproducible packaging.
+- Record tested CLI and interpreter versions in acceptance evidence.
