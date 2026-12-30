@@ -1,3 +1,3 @@
-# Fixture Doctor v0.146.0
+# Fixture Doctor v0.147.0
 
-- Test Unicode and spaces in repair previews.
+- Verify that dry-run repair leaves a dirty worktree intact.
