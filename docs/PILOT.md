@@ -136,3 +136,9 @@ that retain a version. Required invariants are captured by report-schema.
 Dependency reports are schema 1 and static check and review reports are schema 4.
 Compare an identical command and target across runs. A truncated report provides
 observations about shown findings without evidence that omitted findings resolved.
+
+Static PR review reads Git objects and does not execute the game. A checkout
+can include submodule references, linked paths and Git LFS pointers whose
+contents are outside this review. Read scope, diagnostics and the per-side
+coverage summary before treating a report as exhaustive. Run startup, import
+and export checks only against explicitly trusted projects.

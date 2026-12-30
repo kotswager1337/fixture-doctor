@@ -1,3 +1,3 @@
-# Fixture Doctor v0.150.0
+# Fixture Doctor v0.151.0
 
-- Pin scope and fixture commits in publication reports.
+- Document practical limits for untrusted source data.

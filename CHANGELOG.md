@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.151.0
+
+- Document practical limits for untrusted source data.
+
 ## 0.150.0
 
 - Pin scope and fixture commits in publication reports.
